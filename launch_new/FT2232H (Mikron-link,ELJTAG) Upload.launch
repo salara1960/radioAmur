@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<launchConfiguration type="org.eclipse.ui.externaltools.ProgramLaunchConfigurationType">
+    <booleanAttribute key="org.eclipse.debug.core.ATTR_FORCE_SYSTEM_CONSOLE_ENCODING" value="false"/>
+    <listAttribute key="org.eclipse.debug.ui.favoriteGroups">
+        <listEntry value="org.eclipse.ui.externaltools.launchGroup"/>
+    </listAttribute>
+    <stringAttribute key="org.eclipse.ui.externaltools.ATTR_LAUNCH_CONFIGURATION_BUILD_SCOPE" value="${project}"/>
+    <stringAttribute key="org.eclipse.ui.externaltools.ATTR_LOCATION" value="/usr/bin/python3"/>
+    <stringAttribute key="org.eclipse.ui.externaltools.ATTR_TOOL_ARGUMENTS" value="${env_var:HOME}/bin/mik32/mik32-uploader/mik32_upload.py ${project_name}.hex --run-openocd --openocd-exec=&quot;openocd&quot; --openocd-interface=&quot;${env_var:HOME}/bin/mik32/mik32-uploader/openocd-scripts/interface/ftdi/mikron-link.cfg&quot; --openocd-target=&quot;${env_var:HOME}/bin/mik32/mik32-uploader/openocd-scripts/target/mik32.cfg&quot; --adapter-speed=3200"/>
+    <stringAttribute key="org.eclipse.ui.externaltools.ATTR_WORKING_DIRECTORY" value="${project_loc}/${config_name:${project_name}}"/>
+</launchConfiguration>
