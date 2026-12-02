@@ -1,0 +1,2 @@
+# radioAmur
+MIK32 project : RISC-V K1948BK018 Amur(ELBEAR ACE-NANO board) + ST7789(spi) + BK1088(i2c) + GPD2846A(GPIO) + MPR121(i2c)
