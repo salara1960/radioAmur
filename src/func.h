@@ -65,7 +65,8 @@
 //#define SET_DAC
 #define SET_CTRL_MP3
 #ifdef SET_CTRL_MP3
-	#define START_STOP_PULSE 600
+	#define START_STOP_PULSE 500
+	#define VOLUME_PULSE 2500
 #endif
 #define SET_MPR121
 
@@ -92,6 +93,13 @@
 
 	#define EMPTY_PORT0  GPIO_0
 	#define EMPTY_PIN_9  GPIO_PIN_9
+
+	enum {
+		none_play = -1,
+		stop_play,
+		next_play,
+		prev_play,
+	};
 #endif
 //-------------------------------------------
 

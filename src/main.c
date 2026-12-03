@@ -80,6 +80,7 @@ const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
 
 #ifdef SET_CTRL_MP3
 	uint32_t tmr_ctrl = 0;
+	int8_t who = none_play;
 #endif
 
 //------------------------------------------------------------------------------
@@ -146,9 +147,9 @@ void GPIO_Init()
     // next and prev pins mp3 module |
     GPIO_InitStruct.Pin = EMPTY_PIN_5 | EMPTY_PIN_7;
     GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_OUTPUT;
-    GPIO_InitStruct.Pull = HAL_GPIO_PULL_NONE;
+    GPIO_InitStruct.Pull = HAL_GPIO_PULL_DOWN;
     HAL_GPIO_Init(EMPTY_PORT1, &GPIO_InitStruct);
-    HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5 | EMPTY_PIN_7, GPIO_PIN_HIGH);
+    HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5 | EMPTY_PIN_7, GPIO_PIN_LOW);
     //
 #endif
 
@@ -181,31 +182,42 @@ void GPIO_Init()
 uint32_t startPlayStop(uint32_t tm)
 {
 	HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_HIGH);//LOW);
+	who = stop_play;
+
+	return get_tmr(tm);
+}
+//------------------------------------------------------------------------------
+void stopPulse(uint8_t pin)
+{
+	switch (pin) {
+		case stop_play:
+			HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);
+		break;
+		case next_play:
+			HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_LOW);
+		break;
+		case prev_play:
+			HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_LOW);
+		break;
+	}
+	who = none_play;
+}
+//------------------------------------------------------------------------------
+uint32_t PlayNext(uint32_t tm)
+{
+	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_HIGH);//LOW);
+	who = next_play;
 
 	return get_tmr(tm);
 }
 //
-void stopPlayStop()
-{
-	HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);//HIGH);
-}
 //------------------------------------------------------------------------------
-void PlayNext()
+uint32_t PlayPrev(uint32_t tm)
 {
-	//HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_HIGH);
-	//HAL_DelayMs(25);
-	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_LOW);
-	HAL_DelayMs(500);
-	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_HIGH);
-}
-//------------------------------------------------------------------------------
-void PlayPrev()
-{
-	//HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_HIGH);
-	//HAL_DelayMs(25);
-	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_LOW);
-	HAL_DelayMs(500);
-	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_HIGH);
+	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_HIGH);//LOW);
+	who = prev_play;
+
+	return get_tmr(tm);
 }
 
 #endif
@@ -1187,7 +1199,7 @@ int main()
     			}
     			break;
     			case nextEvt:
-    				if (dev_mode != SD_MODE) {
+    				if (dev_mode == FM_MODE) {
     					uint16_t fr = freq;
     					if (++fr <= max_freq) {
     						if (BK1088_SetFrequencyFM(fr, false)) {
@@ -1195,14 +1207,15 @@ int main()
     							putEvt(rfrEvt, 0, &que);
     						}
     					}
-    				} else {
+    				} else if (dev_mode == SD_MODE) {
 #ifdef SET_CTRL_MP3
-    				    PlayNext();
+    					if (!tmr_ctrl)
+    						tmr_ctrl = PlayNext(START_STOP_PULSE);
 #endif
     				}
     			break;
     			case prevEvt:
-    				if (dev_mode != SD_MODE) {
+    				if (dev_mode == FM_MODE) {
     					uint16_t fr = freq;
     					if (--fr >= min_freq) {
     						if (BK1088_SetFrequencyFM(fr, false)) {
@@ -1210,9 +1223,10 @@ int main()
     							putEvt(rfrEvt, 0, &que);
     						}
     					}
-    				} else {
+    				} else if (dev_mode == SD_MODE) {
 #ifdef SET_CTRL_MP3
-    					PlayPrev();
+    					if (!tmr_ctrl)
+    						tmr_ctrl = PlayPrev(START_STOP_PULSE);
 #endif
     				}
     			break;
@@ -1279,7 +1293,7 @@ int main()
     				startPlayStop(START_STOP_PULSE);
     				keyPlayStop = false;
     				HAL_DelayMs(500);
-    				stopPlayStop();
+    				stopPulse(stop_play);
 #endif
     				softReset();
     			break;
@@ -1329,7 +1343,7 @@ int main()
     					dev_mode = SD_MODE;
     					save_freq = freq;
 #ifdef SET_CTRL_MP3
-    					tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    					if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
     					keyPlayStop = true;
 #endif
 #ifdef SET_ST7789
@@ -1360,7 +1374,7 @@ int main()
     					dev_mode = FM_MODE;
     					freq = save_freq;
 #ifdef SET_CTRL_MP3
-    					tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    					if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
     					keyPlayStop = false;
 #endif
 #ifdef SET_ST7789
@@ -1450,8 +1464,10 @@ int main()
     							break;
     							case 0x23:// '#'
     #ifdef SET_CTRL_MP3
-    								tmr_ctrl = startPlayStop(START_STOP_PULSE);
-    								if (keyPlayStop) keyPlayStop = false; else keyPlayStop = true;
+    								//if (!tmr_ctrl) {
+    									tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    									if (keyPlayStop) keyPlayStop = false; else keyPlayStop = true;
+    								//}
 		#ifdef SET_ST7789
     								if (keyPlayStop) {
     									strcpy(tps, "Play...");
@@ -1468,12 +1484,14 @@ int main()
     									volume--;
     									putEvt(volEvt, 0, &que);
     								}
+    								//if (!tmr_ctrl) tmr_ctrl = PlayPrev(VOLUME_PULSE);
     							break;
     							case 0x39:
     								if (volume < 31) {
     									volume++;
     									putEvt(volEvt, 0, &que);
     								}
+    								//if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
     							break;
     						}
     						//
@@ -1499,7 +1517,7 @@ int main()
     	if (tmr_ctrl) {
     		if (check_tmr(tmr_ctrl)) {
     			tmr_ctrl = 0;
-    			stopPlayStop();
+    			stopPulse(who);
     		}
     	}
     	//--------------------------------------------------------------
