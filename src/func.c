@@ -90,13 +90,10 @@ bool keyPlayStop = false;
 	uint32_t cnt_in = 0;
 #endif
 
-#ifdef SET_ST7789
-	SPI_HandleTypeDef spi = {0};
-	SPI_HandleTypeDef *spiPORT = &spi;
-	DMA_ChannelHandleTypeDef hdma_ch1;
+SPI_HandleTypeDef spi = {0};
+SPI_HandleTypeDef *spiPORT = &spi;
+DMA_ChannelHandleTypeDef hdma_ch1;
 
-	//volatile uint8_t dma_ready = 1;
-#endif
 
 #ifdef SET_SYS_TMR
 	SCR1_TIMER_TypeDef hscr1_timer;
@@ -133,23 +130,8 @@ uint32_t dword, ret = 0;
 	return ret;
 }
 //------------------------------------------------------------------------------
-#ifdef SET_SYS_TMR
-/*
-void Scr1_Timer_Init(void)
-{
-    hscr1_timer.Instance = SCR1_TIMER;
-
-    hscr1_timer.ClockSource = SCR1_TIMER_CLKSRC_INTERNAL; // Источник тактирования
-    hscr1_timer.Divider = 0;                              // Делитель частоты 10-битное число
-
-    HAL_SCR1_Timer_Init(&hscr1_timer);
-}
-*/
-#endif
-//---------------------------------------------------------
 uint32_t get_varta()
 {
-	//return varta;
 #ifdef SET_SYS_TMR
 	return HAL_Time_SCR1TIM_Millis();
 #else
@@ -195,13 +177,12 @@ void HAL_DelayMs(uint32_t time_ms)
 //
 uint32_t get_tmr(uint32_t t)
 {
-	//varta = HAL_Millis();
 	return (HAL_Millis() + t);
 }
 int check_tmr(uint32_t t)
 {
-	//varta = HAL_Millis();
 	return ((HAL_Millis() >= t) ? 1 : 0);
+	//if (btn_active && ((uint32_t)(Get_Millis() - btn_start_ms) >= 250U)) {}
 }
 //
 uint32_t get_tmr_sec(uint32_t t)

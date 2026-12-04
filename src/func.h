@@ -47,7 +47,7 @@
     ((uint16_t)((x >> 8) | ((x << 8) & 0xff00)))
 
 
-#define SET_ST7789
+//#define SET_ST7789
 #define SET_DMA_LOG
 #define SET_SYS_TMR
 //#define SET_SYS_TMR16
@@ -57,6 +57,7 @@
 	//#define SET_IRQ_RDS
 #endif
 
+#define SET_MPR121
 #define SET_EEPROM_DATA
 #define SET_RESTART_WDT
 //#define SET_ENCODER_HARD
@@ -65,19 +66,17 @@
 //#define SET_DAC
 #define SET_CTRL_MP3
 #ifdef SET_CTRL_MP3
-	#define START_STOP_PULSE 500
-	#define VOLUME_PULSE 2500
+	#define START_STOP_PULSE 250
+	#define VOLUME_PULSE 1200
 #endif
-#define SET_MPR121
 
 
-
-#ifdef SET_ST7789
+//#ifdef SET_ST7789
 	#define ST7789_RST_PIN   GPIO_PIN_4   // D16 -> PORT0.4
 	#define ST7789_DC_PIN    GPIO_PIN_7   // D17 -> PORT0.7
 	#define ST7789_RST_PORT  GPIO_0
 	#define ST7789_DC_PORT   GPIO_0
-#endif
+//#endif
 
 #define LINE_SIZE 64
 
@@ -305,13 +304,9 @@ extern evt_t evt;
 	extern uint32_t cnt_in;
 #endif
 
-#ifdef SET_ST7789
-	extern SPI_HandleTypeDef spi;
-	extern SPI_HandleTypeDef *spiPORT;
-	extern DMA_ChannelHandleTypeDef hdma_ch1;
-
-	//extern volatile uint8_t dma_ready;
-#endif
+extern SPI_HandleTypeDef spi;
+extern SPI_HandleTypeDef *spiPORT;
+extern DMA_ChannelHandleTypeDef hdma_ch1;
 
 //------------------------------------------------------------------------------
 bool initEvt(s_recq_t *q);

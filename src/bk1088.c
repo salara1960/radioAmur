@@ -268,7 +268,7 @@ uint8_t Soft_I2C_ReadByte(uint8_t send_ack)
 
     // Формируем ответ ведомому (ACK или NACK)
     if (send_ack) SDA_LOW();
-    else          SDA_HIGH();
+             else SDA_HIGH();
 
     i2c_delay();
     SCL_HIGH();
@@ -284,7 +284,6 @@ uint8_t BK1088_PowerUp(void)
 {
 	register2.bit.DISABLE = 1;
 	register2.bit.DSMUTE = 1;
-	//register2.bit.STEREO = 1;
     Soft_I2C_Start();
     	if (!Soft_I2C_WriteByte(BK1088_I2C_ADDR)) { Soft_I2C_Stop(); return 0; } // Адрес записи
     	if (!Soft_I2C_WriteByte(POWER_CONF_REG << 1)) { Soft_I2C_Stop(); return 0; } // Регистр 0x02
@@ -441,7 +440,6 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     	return 0;
     }
 
-    //HAL_DelayMs(100);
     //
     uint16_t cnt = 1000;
     uint32_t start = HAL_Millis();
@@ -458,8 +456,6 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     	Report(1, "Wait fixed freq done, cnt=%u reg10=0x%04X time=%ums\n",
     			  cnt, register10.word, (HAL_Millis() - start) * 10);
     if (!cnt) return 0;
-
-    //HAL_DelayMs(100);
 
     // ШАГ 2: Сброс бита тюнинга (TUNE = 0, фиксируем частоту)
     register3.bit.TUNE = 0;

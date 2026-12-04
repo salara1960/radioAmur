@@ -6,7 +6,6 @@
 #include "fonts.h"
 #include "func.h"
 
-#ifdef SET_ST7789
 
 //---------------------------------------------------------------------------------
 
@@ -242,7 +241,6 @@ char *mkLineCenter(char *str, uint16_t width);
 #endif
 
 
-#endif
 
 #endif
 

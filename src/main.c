@@ -66,14 +66,13 @@ const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
 #ifdef SET_DAC
     DAC_HandleTypeDef hdac1;
 #endif
-//------------------------------------------------------------------------------
-#ifdef SET_ST7789
-	void DMA_CH1_Init(DMA_InitTypeDef *hdma);
-#endif
+
+void DMA_CH1_Init(DMA_InitTypeDef *hdma);
+
 #ifdef SET_IRQ_RDS
 	bool rds_enable = false;
 #endif
-//------------------------------------------------------------------------------
+
 #if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
 	void reinitKey();
 #endif
@@ -122,7 +121,6 @@ void irqKBD()
 //------------------------------------------------------------------------------
 void GPIO_Init()
 {
-
     GPIO_InitTypeDef GPIO_InitStruct = {0};
 
     __HAL_PCC_GPIO_0_CLK_ENABLE();
@@ -131,25 +129,23 @@ void GPIO_Init()
     __HAL_PCC_EPIC_CLK_ENABLE();
     __HAL_PCC_GPIO_IRQ_CLK_ENABLE();
 
-
     GPIO_InitStruct.Pin = GPIO_PIN_7; // p2.7 - sec led
     GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_OUTPUT;
     GPIO_InitStruct.Pull = HAL_GPIO_PULL_NONE;
     HAL_GPIO_Init(GPIO_2, &GPIO_InitStruct);
 
 #ifdef SET_CTRL_MP3
-    // for play/stop pin mp3 module | добавлен инвертор на транзисторе КТ3102
+    //
+    // for play/stop pin mp3 module | добавлен инвертор на транзисторе КТ3102 в режиме с открытым коллекторм !
     GPIO_InitStruct.Pin = EMPTY_PIN_9;
     GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_OUTPUT;
-    GPIO_InitStruct.Pull = HAL_GPIO_PULL_DOWN;
     HAL_GPIO_Init(EMPTY_PORT0, &GPIO_InitStruct);
-    HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);
-    // next and prev pins mp3 module |
+    HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);//EMPTY_PORT0->SET = EMPTY_PIN_9;//set pin to HIGH -> LOW to play/stop mp3 module
+    // next and prev pins mp3 module | добавлены инверторы на транзисторах КТ3102 в режиме с открытым коллекторм !
     GPIO_InitStruct.Pin = EMPTY_PIN_5 | EMPTY_PIN_7;
     GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_OUTPUT;
-    GPIO_InitStruct.Pull = HAL_GPIO_PULL_DOWN;
     HAL_GPIO_Init(EMPTY_PORT1, &GPIO_InitStruct);
-    HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5 | EMPTY_PIN_7, GPIO_PIN_LOW);
+    HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5 | EMPTY_PIN_7, GPIO_PIN_LOW);//EMPTY_PORT0->SET = EMPTY_PIN_5 | EMPTY_PIN_7;//set pins to HIGH -> LOW to next&prev mp3 module
     //
 #endif
 
@@ -178,10 +174,11 @@ void GPIO_Init()
 }
 //------------------------------------------------------------------------------
 #ifdef SET_CTRL_MP3
-
+//
 uint32_t startPlayStop(uint32_t tm)
 {
-	HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_HIGH);//LOW);
+	HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_HIGH);//EMPTY_PORT0->OUTPUT = EMPTY_PIN_9;
+
 	who = stop_play;
 
 	return get_tmr(tm);
@@ -189,15 +186,15 @@ uint32_t startPlayStop(uint32_t tm)
 //------------------------------------------------------------------------------
 void stopPulse(uint8_t pin)
 {
-	switch (pin) {
+	switch (pin) {//set pins to 0
 		case stop_play:
-			HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);
+			EMPTY_PORT0->CLEAR = EMPTY_PIN_9;//HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);
 		break;
 		case next_play:
-			HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_LOW);
+			EMPTY_PORT1->CLEAR = EMPTY_PIN_5;//HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_LOW);
 		break;
 		case prev_play:
-			HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_LOW);
+			EMPTY_PORT1->CLEAR = EMPTY_PIN_7;//HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_LOW);
 		break;
 	}
 	who = none_play;
@@ -205,7 +202,7 @@ void stopPulse(uint8_t pin)
 //------------------------------------------------------------------------------
 uint32_t PlayNext(uint32_t tm)
 {
-	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_HIGH);//LOW);
+	EMPTY_PORT1->OUTPUT = EMPTY_PIN_5;
 	who = next_play;
 
 	return get_tmr(tm);
@@ -214,7 +211,7 @@ uint32_t PlayNext(uint32_t tm)
 //------------------------------------------------------------------------------
 uint32_t PlayPrev(uint32_t tm)
 {
-	HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_HIGH);//LOW);
+	EMPTY_PORT1->OUTPUT = EMPTY_PIN_7;
 	who = prev_play;
 
 	return get_tmr(tm);
@@ -285,8 +282,8 @@ HAL_StatusTypeDef _I2C_Init(void)
 	hi2c.Clock.PRESC = 9;
 	hi2c.Clock.SCLDEL = 1;
 	hi2c.Clock.SDADEL = 1;
-	hi2c.Clock.SCLH = 14;//14 ~ 98KHz;//15 ~ 90KHz;//3 ~ 400KHz;//7 ~ 200 KHz
-	hi2c.Clock.SCLL = 14;//14 ~ 98KHz;//15 ~ 90KHz;//3 ~ 400KHz;
+	hi2c.Clock.SCLH = 3;//14 ~ 98KHz;//15 ~ 90KHz;//3 ~ 400KHz;//7 ~ 200 KHz
+	hi2c.Clock.SCLL = 3;//14 ~ 98KHz;//15 ~ 90KHz;//3 ~ 400KHz;
 
 	return HAL_I2C_Init(&hi2c);
 }
@@ -375,10 +372,10 @@ HAL_StatusTypeDef ret = HAL_OK;
     ret = HAL_DMA_Init(&hdma);
     if (!ret) {
     	DMA_CH0_Init(&hdma);
-#ifdef SET_ST7789
     	DMA_CH1_Init(&hdma);
-#endif
-    } else devError |= devDMA;
+    } else {
+    	devError |= devDMA;
+    }
 
     return ret;
 }
@@ -429,8 +426,6 @@ void DAC_Init(void)
 //
 #endif
 //------------------------------------------------------------------------------
-#ifdef SET_ST7789
-//
 void DMA_CH1_Init(DMA_InitTypeDef *hdma)
 {
     hdma_ch1.dma = hdma;
@@ -499,7 +494,6 @@ HAL_StatusTypeDef SPI_InitPort(void)
 
     return ret;
 }
-#endif
 //------------------------------------------------------------------------------
 /*void softReset()
 {
@@ -631,21 +625,21 @@ void EEPROM_Init()
 	if (HAL_EEPROM_Init(&heeprom) != HAL_OK) devError |= devEEPROM;
 	HAL_EEPROM_CalculateTimings(&heeprom, OSC_SYSTEM_VALUE);
 }
-//
+//------------------------------------------------------------------------------
 HAL_StatusTypeDef readEdata()
 {
 	HAL_StatusTypeDef ret = HAL_EEPROM_Read(&heeprom, edata_addr, eeprom_buf, EEPROM_PAGE_WORDS, EEPROM_OP_TIMEOUT);
 	if (ret != HAL_OK) devError |= devEEPROM;
 	return ret;
 }
-//
+//------------------------------------------------------------------------------
 HAL_StatusTypeDef saveEdata()
 {
 	HAL_StatusTypeDef ret = HAL_EEPROM_Write(&heeprom, edata_addr, eeprom_buf, EEPROM_PAGE_WORDS, HAL_EEPROM_WRITE_SINGLE, EEPROM_OP_TIMEOUT);
 	if (ret != HAL_OK) devError |= devEEPROM;
 	return ret;
 }
-//
+//------------------------------------------------------------------------------
 bool edataEmpty()
 {
 uint32_t zero = 0;
@@ -656,7 +650,7 @@ uint32_t zero = 0;
 
 	return (zero ? false : true);
 }
-//
+//------------------------------------------------------------------------------
 void makeEdata(uint16_t freq, uint8_t dev_mode, uint8_t volume, uint8_t space, uint8_t band)
 {
 	edata->epoch = getRTC();//epoch;
@@ -666,7 +660,7 @@ void makeEdata(uint16_t freq, uint8_t dev_mode, uint8_t volume, uint8_t space, u
 	edata->space = space;
 	edata->band = band;
 }
-//
+//------------------------------------------------------------------------------
 void restoreEdata(uint16_t *freq, uint8_t *dev_mode, uint8_t *volume, uint8_t *space, uint8_t *band)
 {
 	epoch = edata->epoch; setRTC(epoch);
@@ -677,7 +671,7 @@ void restoreEdata(uint16_t *freq, uint8_t *dev_mode, uint8_t *volume, uint8_t *s
 	*space = edata->space;
 	*band = edata->band;
 }
-//
+//------------------------------------------------------------------------------
 bool edataPush()
 {
 bool ret = false;
@@ -694,7 +688,7 @@ bool ret = false;
 
 	return ret;
 }
-//
+//------------------------------------------------------------------------------
 bool edataPOP(uint16_t *freq, uint8_t *dev_mode, uint8_t *volume, uint8_t *space, uint8_t *band)
 {
 bool ret = false;
@@ -713,7 +707,7 @@ bool ret = false;
 
 	return ret;
 }
-//
+//------------------------------------------------------------------------------
 void prnEdata()
 {
 	edata_empty = edataEmpty();
@@ -726,6 +720,8 @@ void prnEdata()
 }
 //
 #endif
+//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 int main()
 {
@@ -826,9 +822,7 @@ int main()
     Report(0, "\n\tused USART1 for AirDevice");
 #endif
     if (queFlag) Report(0, "\n\twith queue event (deep %u)", MAX_QREC);
-#ifdef SET_ST7789
     Report(0, "\n\tIPS display ST7789 present on SPI port");
-#endif
 #ifdef SET_BK1088
     Report(0, "\n\tRadio chip BK1088 present on software I2C port");
 #endif
@@ -876,7 +870,7 @@ int main()
     }
 #endif
 
-#ifdef SET_ST7789
+
     char screen[32] = {0};
     uint16_t last_line = 0;
     const FontDef *tFont = &Font_16x26;
@@ -891,11 +885,9 @@ int main()
     	uint16_t x = (ST7789_WIDTH - (dl * tFont->width)) >> 1;
     	ST7789_WriteString(x, getY(last_line, tFont->height), screen, *tFont, CYAN, BLACK);
     	ipsOn(1);
-    } else {
+   } else {
     	Report(1, "Error while init SPI port\n");
     }
-#endif
-    //--------------------------------------------------------------
 
     /*while (HAL_USART_RXNE_ReadFlag(logPort)) {
     	HAL_USART_ReadByte(logPort);
@@ -935,11 +927,9 @@ int main()
     			HAL_DelayMs(50);
     			if (BK1088_SetFrequencyFM(freq, false)) {
     				Report(1, "Set freq=%u.%u\n", freq / 10, freq % 10);
-	#ifdef SET_ST7789
     				sprintf(tps, "%u.%u MHz", freq / 10, freq % 10);
     				mkLineCenter(tps, fFont->width);
     				ST7789_WriteString(0, getY(2, fFont->height), tps, *tFont, MAGENTA, WHITE);
-	#endif
     				HAL_DelayMs(50);
     				putEvt(rfrEvt, 0, &que);
     			} else Report(1, "Error set freq to %u.%u !\n", freq / 10, freq % 10);
@@ -1038,20 +1028,16 @@ int main()
     					Report(1, "%s mp3\n", buf);
     					tmr_ctrl = startPlayStop(START_STOP_PULSE);
     					keyPlayStop = true;
-	#ifdef SET_ST7789
     					strcpy(tps, "Play...");
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-	#endif
     				} else if (strstr(buf, "stop")) {
     					Report(1, "%s mp3\n", buf);
     					tmr_ctrl = startPlayStop(START_STOP_PULSE);
     					keyPlayStop = false;
-	#ifdef SET_ST7789
     					strcpy(tps, "Pause...");
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-	#endif
     				}
 #endif
 #ifdef SET_ADC
@@ -1101,19 +1087,17 @@ int main()
     				/*else if ((uki = strstr(buf, "scan"))) {
     					if (!scan_flag && (dev_mode != SD_MODE)) {
     						scan_flag = true;
-	#ifdef SET_ST7789
     						//clrLine(last_line, tFont->height, BLACK);
     						sprintf(tps, "Start scan..");
     						mkLineCenter(tps, tFont->width);//uint16_t x = (ST7789_WIDTH - (dlin * tFont->width)) >> 1;
     						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, CYAN, BLACK);
-    #endif
+
     						BK1088_ScanBand();
-	#ifdef SET_ST7789
+
     						//clrLine(last_line, tFont->height, BLACK);
     						sprintf(tps, "Stop done");
     						mkLineCenter(tps, tFont->width);//x = (ST7789_WIDTH - (dlin * tFont->width)) >> 1;
     						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, CYAN, BLACK);
-    #endif
     					}
     				}*/
     				else if ((uki = strstr(buf, "vol="))) {
@@ -1236,7 +1220,6 @@ int main()
     				if (dev_mode != SD_MODE) {
     					freq = getFreq(&rssi);
     					getAnyData(&band, &space, &volume);
-	#ifdef SET_ST7789
     					/**/
     					sprintf(tps, "%u.%u MHz", freq / 10, freq % 10);
     					mkLineCenter(tps, fFont->width);
@@ -1261,7 +1244,6 @@ int main()
     				mkLineCenter(tps, tFont->width);
     				ST7789_WriteString(0, getY(last_line - 1, tFont->height), tps, *tFont, BLUE, WHITE);
     				/**/
-	#endif
     				if (!param) putEvt(prnEvt, param, &que);
 #endif
     			break;
@@ -1273,12 +1255,10 @@ int main()
     					if (edataPush()) prnEdata();
     				}
 #endif
-#ifdef SET_ST7789
     				clrLines(2, last_line - 1, tFont->height, WHITE);//ipsOn(0);
     				strcpy(tps, "Restarting...");
     				mkLineCenter(tps, fFont->width);
     				ST7789_WriteString(0, getY(last_line >> 1, fFont->height), tps, *tFont, RED, WHITE);
-#endif
 #ifdef SET_DAC
     				if (!BK1088E_SetLineIn(LINE_IN2)) {
     					Report(1, "Error switch to DAC mode\n");
@@ -1289,12 +1269,12 @@ int main()
     					}
     				}
 #endif
-#ifdef SET_CTRL_MP3
+/*#ifdef SET_CTRL_MP3
     				startPlayStop(START_STOP_PULSE);
     				keyPlayStop = false;
     				HAL_DelayMs(500);
     				stopPulse(stop_play);
-#endif
+#endif*/
     				softReset();
     			break;
     			case rdsEvt:
@@ -1346,14 +1326,11 @@ int main()
     					if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
     					keyPlayStop = true;
 #endif
-#ifdef SET_ST7789
     					strcpy(tps, "Play...");
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-#endif
     					Report(1, "Switch to MP3 mode OK\n");
     					//
-	#ifdef SET_ST7789
     					clrLines(last_line - 4, last_line - 2, tFont->height, WHITE);//ipsOn(0);
     					sprintf(tps, "%s", bandName(0, dev_mode));
     					mkLineCenter(tps, fFont->width);
@@ -1361,7 +1338,6 @@ int main()
     					strcpy(tps, "Play...");
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-	#endif
     					//
     					putEvt(rfrEvt, 1, &que);
     					//
@@ -1377,11 +1353,9 @@ int main()
     					if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
     					keyPlayStop = false;
 #endif
-#ifdef SET_ST7789
     					strcpy(tps, "Pause...");
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-#endif
     					freq = save_freq;
     					if (BK1088_SetFrequencyFM(freq, false)) putEvt(rfrEvt, 0, &que);
     				}
@@ -1405,15 +1379,11 @@ int main()
     				}
     				if (enc_clr) {
     					enc_clr = false;
-	#ifdef SET_ST7789
     					clrLine(last_line, tFont->height, BLACK);
-	#endif
     				}
-	#ifdef SET_ST7789
     				sprintf(tps, "Key:%lu Val:%ld", cnt_key, enc_val);
     				mkLineCenter(tps, tFont->width);
     				ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
-	#endif
     			break;
 #endif
 #ifdef SET_ENCODER_HARD
@@ -1428,15 +1398,11 @@ int main()
     				}
     				if (enc_clr) {
     					enc_clr = false;
-    #ifdef SET_ST7789
     					clrLine(last_line, tFont->height, BLACK);
-    #endif
     				}
-	#ifdef SET_ST7789
     				sprintf(tps, "Key:%lu Val:%ld", cnt_key, enc_val);
     				mkLineCenter(tps, tFont->width);
     				ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
-	#endif
     			break;
 #endif
     			case pushEvt:
@@ -1464,11 +1430,10 @@ int main()
     							break;
     							case 0x23:// '#'
     #ifdef SET_CTRL_MP3
-    								//if (!tmr_ctrl) {
+    								if (!tmr_ctrl) {
     									tmr_ctrl = startPlayStop(START_STOP_PULSE);
     									if (keyPlayStop) keyPlayStop = false; else keyPlayStop = true;
-    								//}
-		#ifdef SET_ST7789
+    								}
     								if (keyPlayStop) {
     									strcpy(tps, "Play...");
     								} else {
@@ -1476,7 +1441,6 @@ int main()
     								}
     								mkLineCenter(tps, fFont->width);
     								ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-		#endif
 	#endif
     							break;
     							case 0x37:
@@ -1498,14 +1462,12 @@ int main()
     						kbdCnt++;
     						sprintf(tps, "KBD: <%c>", (char)kbdCode);
     						Report(1, "Count: %lu %s\n", kbdCnt, tps);
-	#ifdef SET_ST7789
     						if (enc_clr) {
     						    enc_clr = false;
     						    clrLine(last_line, tFont->height, BLACK);
     						}
     						mkLineCenter(tps, tFont->width);
     						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
-	#endif
     					}
     				}
 #endif
@@ -1528,7 +1490,6 @@ int main()
     			seconda++;
     			LastTime = CurrentTime;
     			HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
-#ifdef SET_ST7789
     			int dln = itTime(screen);
     			uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
     			ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
@@ -1537,7 +1498,6 @@ int main()
     				rssi = getRssi();
     				if (rssi != last_rssi) putEvt(rfrEvt, 1, &que);
     			}
-#endif
     		}
     	}
     	//
@@ -1551,26 +1511,20 @@ int main()
     			enc_last = enc_cur;
     			if (enc_clr) {
     				enc_clr = false;
-	#ifdef SET_ST7789
     				clrLine(last_line, tFont->height, BLACK);
-	#endif
     			}
-	#ifdef SET_ST7789
     			sprintf(tps, "Enc:%u Dir:%d", enc_cur, encoder_dir);
     			mkLineCenter(tps, tFont->width);
     			ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
-	#endif
     	}
     	//
 #endif
     	//--------------------------------------------------------------
     	if (devError) {
     		Report(1, "!!! devError=0x%X !!!\n", devError);
-#ifdef SET_ST7789
     		sprintf(tps, "Error: 0x%X", devError);
     		mkLineCenter(tps, tFont->width);
     		ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, RED, BLACK);
-#endif
     		//
 #ifdef SET_MPR121
     		if (devError & devKBD) {
