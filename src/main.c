@@ -80,6 +80,7 @@ void DMA_CH1_Init(DMA_InitTypeDef *hdma);
 #ifdef SET_CTRL_MP3
 	uint32_t tmr_ctrl = 0;
 	int8_t who = none_play;
+	uint16_t kc = 0;
 #endif
 
 //------------------------------------------------------------------------------
@@ -174,6 +175,25 @@ void GPIO_Init()
 }
 //------------------------------------------------------------------------------
 #ifdef SET_CTRL_MP3
+//
+const char *keyName(uint16_t kc)
+{
+	switch (kc) {
+		case 0x34:// '4' -> prev track
+			return "prev track";
+		case 0x36:// '6' -> next track
+			return "next track";
+		case 0x2a:// '*'
+			return "change mode";
+		case 0x23:// '#' -> stop/play
+			return "stop/play";
+		case 0x37://volume--
+			return "volume--";
+		case 0x39://volume++
+			return "volume++";
+	}
+	return "???";
+}
 //
 uint32_t startPlayStop(uint32_t tm)
 {
@@ -663,7 +683,13 @@ void makeEdata(uint16_t freq, uint8_t dev_mode, uint8_t volume, uint8_t space, u
 //------------------------------------------------------------------------------
 void restoreEdata(uint16_t *freq, uint8_t *dev_mode, uint8_t *volume, uint8_t *space, uint8_t *band)
 {
-	epoch = edata->epoch; setRTC(epoch);
+	if (epoch < edata->epoch) {
+		epoch = edata->epoch;
+		setRTC(epoch);
+	} else {
+		edata->epoch = epoch;
+		saveEdata();
+	}
 
 	*freq = edata->freq;
 	*dev_mode = edata->dev_mode;
@@ -885,7 +911,7 @@ int main()
     	uint16_t x = (ST7789_WIDTH - (dl * tFont->width)) >> 1;
     	ST7789_WriteString(x, getY(last_line, tFont->height), screen, *tFont, CYAN, BLACK);
     	ipsOn(1);
-   } else {
+    } else {
     	Report(1, "Error while init SPI port\n");
     }
 
@@ -1417,18 +1443,19 @@ int main()
     					kbdCode = kbd_get_touch();
     					if (kbdCode >= 0x23) {
     						//
+
     						switch (kbdCode) {
-    							case 0x34:
+    							case 0x34:// '4' -> prev track
     								putEvt(prevEvt, 0, &que);
     							break;
-    							case 0x36:
+    							case 0x36:// '6' -> next track
     								putEvt(nextEvt, 0, &que);
     							break;
     							case 0x2a:// '*'
     								if (dev_mode == FM_MODE) putEvt(mp3Evt, 0, &que);
     													else putEvt(rfEvt, 0, &que);
     							break;
-    							case 0x23:// '#'
+    							case 0x23:// '#' -> stop/play
     #ifdef SET_CTRL_MP3
     								if (!tmr_ctrl) {
     									tmr_ctrl = startPlayStop(START_STOP_PULSE);
@@ -1460,8 +1487,8 @@ int main()
     						}
     						//
     						kbdCnt++;
-    						sprintf(tps, "KBD: <%c>", (char)kbdCode);
-    						Report(1, "Count: %lu %s\n", kbdCnt, tps);
+    						sprintf(tps, "%c:%s", (char)kbdCode, keyName(kbdCode));
+    						Report(1, "Count=%lu %s\n", kbdCnt, tps);
     						if (enc_clr) {
     						    enc_clr = false;
     						    clrLine(last_line, tFont->height, BLACK);

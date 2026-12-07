@@ -65,27 +65,23 @@
 //#define SET_ADC
 //#define SET_DAC
 #define SET_CTRL_MP3
-#ifdef SET_CTRL_MP3
-	#define START_STOP_PULSE 250
-	#define VOLUME_PULSE 1200
-#endif
 
 
-//#ifdef SET_ST7789
-	#define ST7789_RST_PIN   GPIO_PIN_4   // D16 -> PORT0.4
-	#define ST7789_DC_PIN    GPIO_PIN_7   // D17 -> PORT0.7
-	#define ST7789_RST_PORT  GPIO_0
-	#define ST7789_DC_PORT   GPIO_0
-//#endif
+
+#define ST7789_RST_PIN   GPIO_PIN_4   // D16 -> PORT0.4
+#define ST7789_DC_PIN    GPIO_PIN_7   // D17 -> PORT0.7
+#define ST7789_RST_PORT  GPIO_0
+#define ST7789_DC_PORT   GPIO_0
 
 #define LINE_SIZE 64
 
 #define DISABLE_INTERRUPTS() __asm__ volatile("csrci mstatus, 8")
 #define ENABLE_INTERRUPTS()  __asm__ volatile("csrsi mstatus, 8")
 
-
-//-------------------------------------------
 #ifdef SET_CTRL_MP3
+	#define START_STOP_PULSE 250
+	#define VOLUME_PULSE 1200
+
 	#define EMPTY_PORT1  GPIO_1
 	#define EMPTY_PIN_5  GPIO_PIN_5 // PORT1.5
 	#define EMPTY_PIN_7  GPIO_PIN_7 // PORT1.7
@@ -100,8 +96,6 @@
 		prev_play,
 	};
 #endif
-//-------------------------------------------
-
 
 #ifdef SET_ENCODER
 	//#define PORT_AS_TIMER    0b10
