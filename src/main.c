@@ -63,9 +63,6 @@ const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
     bool edata_empty = false;
 #endif
 
-#ifdef SET_DAC
-    DAC_HandleTypeDef hdac1;
-#endif
 
 void DMA_CH1_Init(DMA_InitTypeDef *hdma);
 
@@ -169,13 +166,11 @@ void GPIO_Init()
 #endif
 
 #ifdef SET_IRQ_RDS
-
-    // RDS from bk1088 !!!
-    GPIO_InitStruct.Pin = GPIO_PIN_10;
+    // RDS from bk1088 (PORT0.10) !!!
+    GPIO_InitStruct.Pin = RDS_PIN;
     GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_INPUT;
-    HAL_GPIO_Init(GPIO_0, &GPIO_InitStruct);
+    HAL_GPIO_Init(RDS_PORT, &GPIO_InitStruct);
     HAL_GPIO_InitInterruptLine(GPIO_MUX_PORT0_10_LINE_2, GPIO_INT_MODE_FALLING);//GPIO_INT_MODE_CHANGE);
-
 #endif
 
 #ifdef SET_MPR121
@@ -326,48 +321,6 @@ HAL_StatusTypeDef _I2C_Init(void)
 }
 #endif
 //------------------------------------------------------------------------------
-#ifdef SET_ADC
-//
-static void ADC_Init(void)
-{
-    hadc.Instance = ANALOG_REG;
-
-    hadc.Init.Sel = ADC_CHANNEL0;
-    hadc.Init.EXTRef = ADC_EXTREF_OFF;    /* Выбор источника опорного напряжения: «1» - внешний; «0» - встроенный */
-    hadc.Init.EXTClb = ADC_EXTCLB_ADCREF; /* Выбор источника внешнего опорного напряжения: «1» - внешний вывод; «0» - настраиваемый ОИН */
-
-    HAL_ADC_Init(&hadc);
-}
-//------------------------------------------------------------------------------
-void HAL_ADC_MspInit(ADC_HandleTypeDef *hadc)
-{
-GPIO_InitTypeDef GPIO_InitStruct = {0};
-
-	__HAL_PCC_ANALOG_REGS_CLK_ENABLE();
-
-    if ((hadc->Init.EXTClb == ADC_EXTCLB_ADCREF) && (hadc->Init.EXTRef == ADC_EXTREF_ON)) {
-#ifdef MIK32V0
-        GPIO_InitStruct.Pin = GPIO_PIN_10;
-#else //#ifdef MIK32V2
-        GPIO_InitStruct.Pin = GPIO_PIN_11;//
-#endif
-    }
-
-    GPIO_InitStruct.Mode = HAL_GPIO_MODE_ANALOG;
-    GPIO_InitStruct.Pull = HAL_GPIO_PULL_NONE;
-    HAL_GPIO_Init(GPIO_1, &GPIO_InitStruct);
-
-    // Настройка выводов АЦП
-    GPIO_InitStruct.Pin = GPIO_PIN_5;
-    HAL_GPIO_Init(GPIO_1, &GPIO_InitStruct);
-}
-//------------------------------------------------------------------------------
-uint16_t convADC(uint16_t val)
-{
-	return ((val * 3300) / 4095);
-}
-#endif
-//------------------------------------------------------------------------------
 HAL_StatusTypeDef TSENS_Init()
 {
     htsens.Instance = ANALOG_REG;
@@ -442,25 +395,6 @@ HAL_StatusTypeDef ret = HAL_OK;
 
     return ret;
 }
-#endif
-//------------------------------------------------------------------------------
-#ifdef SET_DAC
-//
-void DAC_Init(void)
-{
-    hdac1.Instance = ANALOG_REG;
-
-    hdac1.Instance_dac = HAL_DAC1;
-    hdac1.Init.DIV = 0;
-    hdac1.Init.EXTRef = DAC_EXTREF_OFF;    //Выбор источника опорного напряжения:
-    									   // «1» - внешний;
-                                           // «0» - встроенный
-    hdac1.Init.EXTClb = DAC_EXTCLB_DACREF; //Выбор источника внешнего опорного напряжения:
-                                           // «1» - внешний вывод;
-                                           // «0» - настраиваемый ОИН
-    HAL_DAC_Init(&hdac1);
-}
-//
 #endif
 //------------------------------------------------------------------------------
 void DMA_CH1_Init(DMA_InitTypeDef *hdma)
@@ -822,17 +756,8 @@ int main()
     //--------------------------------------------------------------
 
 
-#ifdef SET_DAC
-    DAC_Init();
-#endif
-
     setRTC(epoch);
 
-#ifdef SET_ADC
-    ADC_Init();
-    HAL_ADC_ContinuousEnable(&hadc); // Запуск преобразования в непрерывном режиме
-    uint16_t adc_val = (HAL_ADC_GetValue(&hadc) & 0xfff);
-#endif
     sens = TSENS_Init();
     if (sens == HAL_OK) {
     	temp = ltemp = HAL_TSENS_SingleStart(&htsens, 0).value;
@@ -857,9 +782,6 @@ int main()
     char stz[32] = {0};
     Report(0, "\n");
     Report(1, "Start:\n\tLED on PIN2.7\n\tused RTC\n\tused TSENS\n\tused USART0");
-#ifdef SET_ADC
-    Report(0, "\n\tused ADC channel 1 for VCC");
-#endif
     if (!dma) Report(0, " with DMA_CH0");
 #ifdef SET_AIR
     Report(0, "\n\tused USART1 for AirDevice");
@@ -949,7 +871,6 @@ int main()
     //Report(1, "MP3 module stop!\n");
 #endif
 
-#ifdef SET_BK1088
 
     Soft_I2C_Init();
     Report(1, "Soft I2C for BK1088 init OK\n");
@@ -958,21 +879,21 @@ int main()
     uint8_t reg = 1;
     uint16_t radio_id = 0;
 
-	#ifdef SET_IRQ_RDS
+#ifdef SET_IRQ_RDS
     	uint16_t pack[4] = {0};
-	#endif
+#endif
     if (BK1088_PowerUp()) {
     	BK1088_ReadRegister_BitBang(reg, &radio_id);
     	Report(1, "Radio chip ID : 0x%04X\n", radio_id);
     	HAL_DelayMs(50);
     	if (BK1088_Radio_Init(band, volume, space)) {
-	#ifdef SET_IRQ_RDS
+#ifdef SET_IRQ_RDS
     		if (checkRDS()) {
     			readRDS(&pack[0]);
     		} else {
     			Report(1, "RDS not set !\n");
     		}
-	#endif
+#endif
     		if (dev_mode != SD_MODE) {
     			HAL_DelayMs(50);
     			if (BK1088_SetFrequencyFM(freq, false)) {
@@ -986,12 +907,12 @@ int main()
     		} else {
     			putEvt(mp3Evt, 0, &que);
     		}
-	#ifdef SET_IRQ_RDS
+#ifdef SET_IRQ_RDS
     		rds_enable = true;
-	#endif
+#endif
     	}
     }
-#endif
+
 
     //--------------------------------------------------------------
 
@@ -1097,12 +1018,6 @@ int main()
     					}
     				}
 #endif
-#ifdef SET_ADC
-    				else if (strstr(buf, "vcc?")) {
-    					Report(1, "Vcc : %umv\n", convADC(adc_val));
-    				}
-#endif
-#ifdef SET_BK1088
     				else if (strstr(buf, "mp3")) {
     					putEvt(mp3Evt, 0, &que);
     				} else if (strstr(buf, "radio")) {
@@ -1192,7 +1107,7 @@ int main()
     				} else if (strstr(buf, "prev")) {
     					putEvt(prevEvt, 0, &que);
     				}
-	#ifdef SET_EEPROM_DATA
+#ifdef SET_EEPROM_DATA
     				else if (strstr(buf, "push")) {
     					putEvt(pushEvt, 0, &que);
     				} else if (strstr(buf, "pop")) {
@@ -1222,7 +1137,6 @@ int main()
     						if (yes) putEvt(rfrEvt, 0, &que);
     					} else Report(1, "Error get EDATA area from EEPROM\n");
     				}
-	#endif
 #endif
     				else {
     					Report(1, "Unknown cmd: '%s'\n", buf);
@@ -1270,13 +1184,12 @@ int main()
     				}
     			break;
     			case rfrEvt:
-#ifdef SET_BK1088
     				if (!param) putEvt(prnEvt, param, &que);
-    				//HAL_DelayMs(50);
+
     				if (dev_mode != SD_MODE) {
     					freq = getFreq(&rssi);
     					getAnyData(&band, &space, &volume);
-    					/**/
+    					//
     					sprintf(tps, "%u.%u MHz", freq / 10, freq % 10);
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(2, fFont->height), tps, *tFont, MAGENTA, WHITE);
@@ -1293,14 +1206,11 @@ int main()
     					sprintf(tps, "Space:%s", spaceKHz(space));
     					mkLineCenter(tps, tFont->width);
     					ST7789_WriteString(0, getY(last_line - 2, tFont->height), tps, *tFont, BLUE, WHITE);
-    					/**/
     				}
     				if (volume != last_volume) last_volume = volume;
     				sprintf(tps, "Volume:%u", volume);
     				mkLineCenter(tps, tFont->width);
     				ST7789_WriteString(0, getY(last_line - 1, tFont->height), tps, *tFont, BLUE, WHITE);
-    				/**/
-#endif
     			break;
     			case rstEvt:
     				Report(1, "restart...\n");
@@ -1314,16 +1224,6 @@ int main()
     				strcpy(tps, "Restarting...");
     				mkLineCenter(tps, fFont->width);
     				ST7789_WriteString(0, getY(last_line >> 1, fFont->height), tps, *tFont, RED, WHITE);
-#ifdef SET_DAC
-    				if (!BK1088E_SetLineIn(LINE_IN2)) {
-    					Report(1, "Error switch to DAC mode\n");
-    				} else {
-    					for (uint16_t dVal = 0; dVal <= 0x0FFF; dVal += 819) {
-    						HAL_DAC_SetValue(&hdac1, dVal);
-    						HAL_DelayMs(10);//for (volatile int i = 0; i < 10000; i++);
-    					}
-    				}
-#endif
 /*#ifdef SET_CTRL_MP3
     				startPlayStop(START_STOP_PULSE);
     				keyPlayStop = false;
@@ -1339,14 +1239,12 @@ int main()
     					Report(1, "RDS_PACK: 0x%04X 0x%04X 0x%04X 0x%04X\n", pack[0], pack[1], pack[2], pack[3]);
     					//
     					uint8_t cnt_rds = rdsCount();
-	#ifdef SET_ST7789
     					if (cnt_rds) {
     						clrLine(last_line, tFont->height, BLACK);
     						sprintf(tps, "RDS: %u\n", cnt_rds);
     						mkLineCenter(tps, tFont->width);
     						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
     					}
-	#endif
     				}
 #endif
     			break;
@@ -1719,7 +1617,6 @@ int main()
     											if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
     										break;
     									}
-    									//Report(1, "[%lu] %c:%s\n", dur, (char)kbdCode, keyName(kbdCode));
     								} else {
     									switch (kbdPress) {
     										case idx7:
@@ -1848,10 +1745,7 @@ bool yes = false;
 	if (EPIC_CHECK_GPIO_IRQ()) {
 #ifdef SET_IRQ_RDS
 		if (HAL_GPIO_LineInterruptState(GPIO_LINE_2)) {// - PORT0.10
-			//HAL_GPIO_TogglePin(RDS_PORT_LED, RDS_PIN_LED);//rds led
-			if (rds_enable && (dev_mode != SD_MODE)) {
-				if (queFlag) putEvt(rdsEvt, 0, &que);
-			}
+			if (rds_enable && (dev_mode != SD_MODE)) putEvt(rdsEvt, 0, &que);
 			yes = true;
 		}// else
 #endif

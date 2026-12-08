@@ -18,13 +18,13 @@ char tps[LINE_SIZE] = {0};
 
 USART_HandleTypeDef *prt = NULL;
 USART_HandleTypeDef husart = {0};
-USART_HandleTypeDef *logPort = NULL;//&husart;
+USART_HandleTypeDef *logPort = NULL;
 char rx_buf[BUFFER_LENGTH] = {0};
 char buf[BUFFER_LENGTH] = {0};
 uint8_t rx_pointer = 0;
 #ifdef SET_AIR
 	USART_HandleTypeDef husart1 = {0};
-	USART_HandleTypeDef *airPort = NULL;//&husart1;
+	USART_HandleTypeDef *airPort = NULL;
 	char rx_air[BUFFER_LENGTH] = {0};
 	char buf_air[BUFFER_LENGTH] = {0};
 	uint8_t rx_uk = 0;
@@ -35,7 +35,7 @@ uint8_t rx_pointer = 0;
 
 RTC_HandleTypeDef hrtc;
 
-uint32_t epoch = 1796729544;//1796633379;//1796312899;
+uint32_t epoch = 1796745499;//1796633379;//1796312899;
 //1796056999;//1795863299;//1795772699;//1795527199;//1795194099;//1795161899;
 //1795020004;//1794933399;//1794826799;//1794762099;//1794565399;//1794504699;
 //1794482499;//1794316099;//1794151199;//1793956750;//1793893899;//1793886799;
@@ -48,7 +48,6 @@ volatile uint32_t seconda = 0;
 
 
 I2C_HandleTypeDef hi2c = {0};
-I2C_HandleTypeDef *portOLED = &hi2c;
 #ifdef SET_MPR121
 	I2C_HandleTypeDef *portKBD = &hi2c;
 
@@ -64,9 +63,7 @@ I2C_HandleTypeDef *portOLED = &hi2c;
 	bool kbdEnable = false;
 #endif
 
-#ifdef SET_BK1088
-	I2C_HandleTypeDef *portRADIO = NULL;
-#endif
+I2C_HandleTypeDef *portRADIO = NULL;
 
 
 ADC_HandleTypeDef hadc = {0};

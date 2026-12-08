@@ -6,14 +6,13 @@
  */
 #include "bk1088.h"
 
-#ifdef SET_BK1088
 
 uint8_t dev_mode = FM_MODE;
 
 uint8_t volume = 24, last_volume = 0;
-uint8_t band = 0;//, last_band = 7;
-uint8_t space = 2;//, last_space = 7;
-uint16_t freq = DEF_FREQ;// last_freq = 955; //1009;//1025//951;//963;
+uint8_t band = 0;
+uint8_t space = 2;
+uint16_t freq = DEF_FREQ;
 uint16_t save_freq = DEF_FREQ;
 uint8_t rssi = 0, last_rssi = 0;
 
@@ -23,23 +22,22 @@ const char *typeName[] = {"FM", "AM", "MP3"};
 uint8_t rds_done = false;
 uint8_t rds_buf[8] = {0};
 
-
 //------------------------------------------------------------------------------
+
 static bk_reg2 register2 = {0};
 static bk_reg3 register3 = {0};
 static bk_reg4 register4 = {0};
 static bk_reg5 register5 = {0};
 static bk_reg6 register6 = {0};
-static bk_reg7 register7 = {0}; //0x07
-static bk_reg_t register8 = {0}; //0x08
+static bk_reg7 register7 = {0};
+static bk_reg_t register8 = {0};
 static bk_reg10 register10 = {0};
 
 //------------------------------------------------------------------------------
+
 uint8_t readRDS(uint16_t *pack);
+
 //------------------------------------------------------------------------------
-
-
-
 const char *spaceKHz(uint8_t space)
 {
 	switch (space) {
@@ -126,91 +124,11 @@ void Soft_I2C_Stop(void)
     SDA_HIGH(); i2c_delay();
 }
 //------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
-/*
-uint8_t Soft_I2C_WriteByte(uint8_t byte)
-{
-    for (uint8_t i = 0; i < 8; i++) {
-        if (byte & 0x80) SDA_HIGH();
-                    else SDA_LOW();
-        byte <<= 1;
-        i2c_delay();
-
-        SCL_HIGH();
-        i2c_delay();
-
-        SCL_LOW(); // Фиксация бита чипом происходит ТУТ!
-        i2c_delay(); // КРИТИЧЕСКИ ВАЖНО: даем чипу время (Hold Time) защелкнуть бит до того, как цикл изменит SDA!
-    }
-
-    // Фаза проверки ACK
-    SDA_HIGH(); // Отпускаем SDA на вход
-    i2c_delay();
-    SCL_HIGH();
-    i2c_delay();
-
-    uint8_t ack = 0;
-    if (SDA_READ() == GPIO_PIN_LOW) ack = 1;
-                               else ack = 0;
-
-    SCL_LOW();
-    i2c_delay();
-
-    return ack;
-}
-//
-uint8_t Soft_I2C_ReadByte(uint8_t send_ack)
-{
-    uint8_t byte = 0;
-
-    // Гарантируем, что SDA микроконтроллера переведен на ВХОД (High-Z)
-    SDA_HIGH();
-    i2c_delay();
-
-    for (uint8_t i = 0; i < 8; i++) {
-        i2c_delay();
-
-        // 1. Поднимаем тактовый импульс
-        SCL_HIGH();
-        i2c_delay(); // Даем сигналу стабилизироваться на HIGH уровне
-
-        // 2. Сдвигаем буфер и считываем физическое состояние строго при SCL == HIGH
-        byte <<= 1;
-        if (SDA_READ() == GPIO_PIN_HIGH) {
-            byte |= 0x01;
-        }
-
-        // 3. Опускаем тактовый импульс
-        SCL_LOW();
-        i2c_delay();
-    }
-
-    // --- Формируем подтверждение (ACK/NACK) для BK1088 ---
-    if (send_ack) SDA_LOW();  // ACK  (мастер прижимает линию, готов читать дальше)
-             else SDA_HIGH(); // NACK (мастер отпускает линию, чтение завершено)
-
-    i2c_delay();
-    SCL_HIGH();
-    i2c_delay();
-    SCL_LOW();
-    i2c_delay();
-
-    // КРИТИЧЕСКИЙ СБРОС: Сразу после фазы ACK возвращаем SDA в режим входа.
-    // Если этого не сделать, и send_ack был равен 1, линия останется прижатой к 0,
-    // и следующая транзакция чтения начнется с некорректного состояния шины.
-    SDA_HIGH();
-    i2c_delay();
-
-    return byte;
-}
-*/
-//------------------------------------------------------------------------------
 uint8_t Soft_I2C_WriteByte(uint8_t byte)
 {
 	for (uint8_t i = 0; i < 8; i++) {
 		if (byte & 0x80) SDA_HIGH();
-		else             SDA_LOW();
+					else SDA_LOW();
 
 		byte <<= 1;
 		i2c_delay();
@@ -228,10 +146,8 @@ uint8_t Soft_I2C_WriteByte(uint8_t byte)
 
 	// Читаем физический уровень. Если чип BK1088 ответил, он прижмет линию к GPIO_PIN_LOW (0)
 	uint8_t ack = 0;
-	if (SDA_READ() == GPIO_PIN_LOW)
-		ack = 1; // ACK получен!
-	else
-		ack = 0; // NACK, чип не ответил
+	if (SDA_READ() == GPIO_PIN_LOW) ack = 1; // ACK получен!
+							   else ack = 0; // NACK, чип не ответил
 
 	SCL_LOW();
 	i2c_delay();
@@ -279,7 +195,6 @@ uint8_t Soft_I2C_ReadByte(uint8_t send_ack)
     return byte;
 }
 //------------------------------------------------------------------------------
-//
 uint8_t BK1088_PowerUp(void)
 {
 	register2.bit.DISABLE = 1;
@@ -336,8 +251,6 @@ uint8_t BK1088_WriteRegister_BitBang(uint8_t reg, uint16_t val)
 //------------------------------------------------------------------------------
 uint8_t BK1088_Radio_Init(uint8_t band, uint8_t volume, uint8_t space)
 {
-//uint16_t word = 0;
-
     Soft_I2C_Start();
     	if (!Soft_I2C_WriteByte(BK1088_I2C_ADDR)) { Soft_I2C_Stop(); return 0; }
     	// Reg 03h: Временное дефолтное значение частоты при старте (например, нижний край диапазона)
@@ -420,11 +333,6 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
 		break;
 	}
 
-//------------------------------------------------------------
-//static uint8_t count = 0;
-//Report(1, "[%s] count=%u freq=%u\n", __func__, ++count, freq);
-//------------------------------------------------------------
-
     // Ограничения для BAND=3 (87.0 - 108.0 МГц)
     if (freq < min_freq || freq > max_freq) {
     	devError |= devRF;
@@ -432,7 +340,6 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     }
 
     // Расчет канала для сетки от 64.0 МГц с шагом 50 кГц
-
     register3.bit.CHAN = freq - min_freq;
     register3.bit.TUNE = 1;
     if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {
@@ -464,13 +371,7 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     	return 0;
     }
 
-    /*mute OFF
-    if (register2.bit.MUTEL || register2.bit.MUTER) {
-    	register2.bit.MUTEL = register2.bit.MUTER = 0;
-    	if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, register2.word)) return 0;
-    }*/
-
-    HAL_DelayMs(350);
+    HAL_DelayMs(300);//350
 
     return 1;
 }
@@ -629,25 +530,20 @@ uint8_t setStep(uint8_t vol, bool dbg)
 uint8_t ret = 0;
 
 	if (vol > 3) return ret;
-/*
-FM: 0: 10e3
-	1: 50e3
-	2: 100e3
-	3: 200e3
-*/
+
+	if (dbg) {
+		Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
+					register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
+	}
+	if (vol != register5.bit.SPACE) {
+		register5.bit.SPACE = vol;
+		ret = BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word);
+		if (!ret) devError |= devRF;
 		if (dbg) {
 			Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
-					register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
-		}
-		if (vol != register5.bit.SPACE) {
-			register5.bit.SPACE = vol;
-			ret = BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word);
-			if (!ret) devError |= devRF;
-			if (dbg) {
-				Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
 						register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
-			}
 		}
+	}
 
 	return ret;
 }
@@ -666,25 +562,20 @@ uint8_t setBand(uint8_t vol, bool dbg)
 uint8_t ret = 0;
 
 	if (vol > 3) return ret;
-/*
-FM:00: FULL 64~108e6
-   01: East Europe 64~76e6
-   10: Japan       76~91e6
-   11: Europe      87~108e6
-*/
+
+	if (dbg) {
+		Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
+					register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
+	}
+	if (vol != register5.bit.BAND) {
+		register5.bit.BAND = vol;
+		ret = BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word);
+		if (!ret) devError |= devRF;
 		if (dbg) {
 			Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
-					register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
-		}
-		if (vol != register5.bit.BAND) {
-			register5.bit.BAND = vol;
-			ret = BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word);
-			if (!ret) devError |= devRF;
-			if (dbg) {
-				Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
 						register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
-			}
 		}
+	}
 
 	return ret;
 }
@@ -723,7 +614,6 @@ uint16_t getFreq(uint8_t *rssi)
 	uint16_t ret = 0;
 	uint16_t word = 0;
 	if (BK1088_ReadRegister_BitBang(READ_CHANNEL_REG, &word)) {
-		//HAL_DelayMs(50);
 		ret = word + min_freq;
 		if (BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word))
 			*rssi = register10.bit.RSSI;
@@ -736,14 +626,14 @@ uint16_t getFreq(uint8_t *rssi)
 //------------------------------------------------------------------------------
 uint8_t getRssi()
 {
-uint16_t ret = 0;
+uint8_t ret = 0;
 
-
-	if (BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word)) {
+	if (BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word))
 		ret = register10.bit.RSSI;
-	} else devError |= devRF;
+	else
+		devError |= devRF;
 
-	return (uint8_t)ret;
+	return ret;
 }
 //------------------------------------------------------------------------------
 uint8_t mute(bool mt)
@@ -948,7 +838,5 @@ uint8_t BK1088E_SetFMMode(void)
 }
 //------------------------------------------------------------------------------
 
-
-#endif
 
 

@@ -58,7 +58,6 @@ uint8_t byte = 0;
 	kbdWriteRegs(SRESET, &byte, 1);
 	HAL_DelayMs(10);
 
-
 	// read Touch Status register
 	kbdReadRegs(TS2, &byte, 1);
 	if (byte & 0x80) {//clear OVCF
@@ -136,7 +135,6 @@ uint8_t data[2] = {0};
 
 	uint16_t ret = data[0];
 	ret |= ((data[1] & 0x1f) << 8);
-	//Report(1, "Read TS1(0x%X) = 0x%X 0x%X (ret=0x%X)\n", TS1, data[0], data[1], ret);
 	if (!ret) return ret;
 
 	int tn = 0;
@@ -162,7 +160,6 @@ uint8_t data[2] = {0};
 }
 //-----------------------------------------------------------------------------------------
 
-//******************************************************************************************
 
 #endif
 

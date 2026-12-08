@@ -9,19 +9,6 @@
 
 //---------------------------------------------------------------------------------
 
-//#define SET_WITH_DMA
-
-//---------------------------------------------------------------------------------
-
-//#define ST7789_RST_PORT IPS_RES_GPIO_Port//ST7789_RST_GPIO_Port
-//#define ST7789_RST_PIN IPS_RES_Pin//ST7789_RST_Pin
-//#define ST7789_DC_PORT IPS_DC_GPIO_Port//ST7789_DC_GPIO_Port
-//#define ST7789_DC_PIN IPS_DC_Pin//ST7789_DC_Pin
-//#define ST7789_BLK_PORT IPS_BLK_GPIO_Port//ST7789_CS_GPIO_Port
-//#define ST7789_BLK_PIN IPS_BLK_Pin//ST7789_CS_Pin
-
-//---------------------------------------------------------------------------------
-
 
 //#define USING_135X240
 #define USING_240X240

@@ -10,7 +10,6 @@
 
 #include "func.h"
 
-#ifdef SET_BK1088
 
 #define FM_MODE 0
 #define AM_MODE 1
@@ -374,7 +373,5 @@ uint8_t BK1088E_SetLineIn(uint8_t line_in);
 uint8_t BK1088E_SetFMMode(void);//FM,AM
 //------------------------------------------------------------------------------
 
-
-#endif
 
 #endif /* BK1088_H_ */

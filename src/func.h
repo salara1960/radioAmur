@@ -40,43 +40,36 @@
 
 //------------------------------------------------------------------------------
 
-#define BUFFER_LENGTH   64
-#define BUFF_SIZE       (BUFFER_LENGTH << 2)
-
-#define HTONS(x) \
-    ((uint16_t)((x >> 8) | ((x << 8) & 0xff00)))
-
-
-//#define SET_ST7789
 #define SET_DMA_LOG
 #define SET_SYS_TMR
 //#define SET_SYS_TMR16
 //#define SET_AIR
-//#define SET_BK1088 - move to configure project
-#ifdef SET_BK1088
-	//#define SET_IRQ_RDS
-#endif
-
+#define SET_IRQ_RDS
 #define SET_MPR121
 #define SET_EEPROM_DATA
 #define SET_RESTART_WDT
 //#define SET_ENCODER_HARD
 //#define SET_ENCODER
-//#define SET_ADC
-//#define SET_DAC
 #define SET_CTRL_MP3
 
 
+#define LINE_SIZE       64
+#define BUFFER_LENGTH   128
+#define BUFF_SIZE       (BUFFER_LENGTH << 2)
 
 #define ST7789_RST_PIN   GPIO_PIN_4   // D16 -> PORT0.4
 #define ST7789_DC_PIN    GPIO_PIN_7   // D17 -> PORT0.7
 #define ST7789_RST_PORT  GPIO_0
 #define ST7789_DC_PORT   GPIO_0
 
-#define LINE_SIZE 64
-
+#define HTONS(x) ((uint16_t)((x >> 8) | ((x << 8) & 0xff00)))
 #define DISABLE_INTERRUPTS() __asm__ volatile("csrci mstatus, 8")
 #define ENABLE_INTERRUPTS()  __asm__ volatile("csrsi mstatus, 8")
+
+#ifdef SET_IRQ_RDS
+	#define RDS_PIN  GPIO_PIN_10
+	#define RDS_PORT GPIO_0
+#endif
 
 #ifdef SET_CTRL_MP3
 	#define START_STOP_PULSE 300
@@ -203,7 +196,6 @@ extern uint32_t epoch;
 extern uint8_t tZone;
 
 extern I2C_HandleTypeDef hi2c;
-extern I2C_HandleTypeDef *portOLED;
 #ifdef SET_MPR121
 	#define KBD_INT_PIN  GPIO_PIN_3
 	#define KBD_INT_PORT GPIO_0
@@ -223,9 +215,8 @@ extern I2C_HandleTypeDef *portOLED;
 #endif
 
 
-#ifdef SET_BK1088
-	extern I2C_HandleTypeDef *portRADIO;
-#endif
+extern I2C_HandleTypeDef *portRADIO;
+
 
 extern ADC_HandleTypeDef hadc;
 extern TSENS_HandleTypeDef htsens;
@@ -265,7 +256,6 @@ enum {
 		kbdEvt,
 		prevEvt,
 		nextEvt,
-		vol0Evt,
 		volEvt,
 		menuEvt,
 		mdoneEvt,

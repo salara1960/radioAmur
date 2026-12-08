@@ -72,7 +72,7 @@ radioAmur.hex: radioAmur.elf makefile objects.mk $(OPTIONAL_TOOL_DEPS)
 
 radioAmur.siz: radioAmur.elf makefile objects.mk $(OPTIONAL_TOOL_DEPS)
 	@echo 'Invoking: GNU RISC-V Cross Print Size'
-	riscv-none-elf-size --format=berkeley "radioAmur.elf"
+	riscv-none-elf-size --format=berkeley --totals "radioAmur.elf"
 	@echo 'Finished building: $@'
 	@echo ' '
 
