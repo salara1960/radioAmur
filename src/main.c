@@ -81,7 +81,16 @@ void DMA_CH1_Init(DMA_InitTypeDef *hdma);
 	uint32_t tmr_ctrl = 0;
 	int8_t who = none_play;
 	uint16_t kc = 0;
+	uint32_t volume_time = 0;
 #endif
+
+const int8_t max_item = 3;
+int8_t item = -1;
+const char *all_item[] = {"Freq", "Step", "Exit"};
+
+
+//------------------------------------------------------------------------------
+
 
 //------------------------------------------------------------------------------
 void SystemClock_Config(void)
@@ -184,9 +193,17 @@ const char *keyName(uint16_t kc)
 		case 0x36:// '6' -> next track
 			return "next track";
 		case 0x2a:// '*'
-			return "change mode";
+			if (keyPlayStop)
+				return "mode mp3";
+			else
+				return "mode radio";
+		break;
 		case 0x23:// '#' -> stop/play
-			return "stop/play";
+			if (keyPlayStop)
+				return "stop";
+			else
+				return "play";
+		break;
 		case 0x37://volume--
 			return "volume--";
 		case 0x39://volume++
@@ -923,6 +940,13 @@ int main()
 #ifdef SET_CTRL_MP3
     tmr_ctrl = startPlayStop(START_STOP_PULSE);
     keyPlayStop = false;
+    uint16_t tmp_freq = freq;
+    char str_freq[32] = {0};
+    char *uk_freq = NULL;
+    uint16_t menuX = 0;
+    char str_menu[23] = {0};
+    bool set_enter = false;
+    //Report(1, "MP3 module stop!\n");
 #endif
 
 #ifdef SET_BK1088
@@ -983,6 +1007,7 @@ int main()
     char *uki = NULL, *uk = NULL;
     uint32_t param = 0;
     bool rst_big = false, rstFlag = false;
+
     //
     memset(rx_buf, 0, BUFFER_LENGTH);
     rx_pointer = 0;
@@ -1021,7 +1046,9 @@ int main()
     					prnEdata();
     				} else
 #endif
-    				if (strstr(buf, "epoch")) {
+    				if (strstr(buf, "get")) {
+    					putEvt(rfrEvt, 0, &que);
+    				} else if (strstr(buf, "epoch")) {
     					if ((uki = strchr(buf, '='))) {
     						uki++;
     						if (strlen(uki) >= 10) {
@@ -1051,19 +1078,23 @@ int main()
     				}
 #ifdef SET_CTRL_MP3
     				else if (strstr(buf, "play")) {
-    					Report(1, "%s mp3\n", buf);
-    					tmr_ctrl = startPlayStop(START_STOP_PULSE);
-    					keyPlayStop = true;
-    					strcpy(tps, "Play...");
-    					mkLineCenter(tps, fFont->width);
-    					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    					if (!keyPlayStop) {
+    						Report(1, "%s mp3\n", buf);
+    						tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    						keyPlayStop = true;
+    						strcpy(tps, "Play...");
+    						mkLineCenter(tps, fFont->width);
+    						ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    					}
     				} else if (strstr(buf, "stop")) {
-    					Report(1, "%s mp3\n", buf);
-    					tmr_ctrl = startPlayStop(START_STOP_PULSE);
-    					keyPlayStop = false;
-    					strcpy(tps, "Pause...");
-    					mkLineCenter(tps, fFont->width);
-    					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    					if (keyPlayStop) {
+    						Report(1, "%s mp3\n", buf);
+    						tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    						keyPlayStop = false;
+    						strcpy(tps, "Pause...");
+    						mkLineCenter(tps, fFont->width);
+    						ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    					}
     				}
 #endif
 #ifdef SET_ADC
@@ -1076,8 +1107,6 @@ int main()
     					putEvt(mp3Evt, 0, &que);
     				} else if (strstr(buf, "radio")) {
     					putEvt(rfEvt, 0, &que);
-    				} else if (strstr(buf, "get")) {
-    					putEvt(rfrEvt, 0, &que);
     				} else if ((uki = strstr(buf, "status"))) {
     					if (readStatus()) prnReg(STATUS2_REG);
     				} else if ((uki = strstr(buf, "rreg="))) {
@@ -1242,7 +1271,8 @@ int main()
     			break;
     			case rfrEvt:
 #ifdef SET_BK1088
-    				HAL_DelayMs(50);
+    				if (!param) putEvt(prnEvt, param, &que);
+    				//HAL_DelayMs(50);
     				if (dev_mode != SD_MODE) {
     					freq = getFreq(&rssi);
     					getAnyData(&band, &space, &volume);
@@ -1270,7 +1300,6 @@ int main()
     				mkLineCenter(tps, tFont->width);
     				ST7789_WriteString(0, getY(last_line - 1, tFont->height), tps, *tFont, BLUE, WHITE);
     				/**/
-    				if (!param) putEvt(prnEvt, param, &que);
 #endif
     			break;
     			case rstEvt:
@@ -1349,13 +1378,15 @@ int main()
     					dev_mode = SD_MODE;
     					save_freq = freq;
 #ifdef SET_CTRL_MP3
-    					if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
-    					keyPlayStop = true;
+    					//if (!keyPlayStop) {
+    						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);//play
+    						keyPlayStop = true;
+    					//}
 #endif
     					strcpy(tps, "Play...");
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-    					Report(1, "Switch to MP3 mode OK\n");
+    					Report(1, "Switch to MP3 mode OK '%s'\n", keyPlayStop ? "play" : "stop");
     					//
     					clrLines(last_line - 4, last_line - 2, tFont->height, WHITE);//ipsOn(0);
     					sprintf(tps, "%s", bandName(0, dev_mode));
@@ -1376,12 +1407,15 @@ int main()
     					dev_mode = FM_MODE;
     					freq = save_freq;
 #ifdef SET_CTRL_MP3
-    					if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
-    					keyPlayStop = false;
+    					//if (keyPlayStop) {
+    						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    						keyPlayStop = false;
+    					//}
+    					Report(1, "Switch to RADIO mode OK '%s'\n", keyPlayStop ? "play" : "stop");
 #endif
-    					strcpy(tps, "Pause...");
-    					mkLineCenter(tps, fFont->width);
-    					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    					//strcpy(tps, "Pause...");
+    					//mkLineCenter(tps, fFont->width);
+    					//ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
     					freq = save_freq;
     					if (BK1088_SetFrequencyFM(freq, false)) putEvt(rfrEvt, 0, &que);
     				}
@@ -1442,62 +1476,278 @@ int main()
     				if (kbdEnable) {
     					kbdCode = kbd_get_touch();
     					if (kbdCode >= 0x23) {
-    						//
-
+    						kbdPress = kbdCode;
     						switch (kbdCode) {
-    							case 0x34:// '4' -> prev track
-    								putEvt(prevEvt, 0, &que);
-    							break;
-    							case 0x36:// '6' -> next track
-    								putEvt(nextEvt, 0, &que);
-    							break;
-    							case 0x2a:// '*'
-    								if (dev_mode == FM_MODE) putEvt(mp3Evt, 0, &que);
-    													else putEvt(rfEvt, 0, &que);
-    							break;
-    							case 0x23:// '#' -> stop/play
-    #ifdef SET_CTRL_MP3
-    								if (!tmr_ctrl) {
-    									tmr_ctrl = startPlayStop(START_STOP_PULSE);
-    									if (keyPlayStop) keyPlayStop = false; else keyPlayStop = true;
+    							case idxStar://0x2a // '*'
+    								switch (item) {
+    									case menuNone:
+    										if (dev_mode == FM_MODE) putEvt(mp3Evt, 0, &que);
+    															else putEvt(rfEvt, 0, &que);
+    									break;
+    									case menuFreq:
+    										if (dev_mode == FM_MODE) {
+    											set_enter = false;
+    											uk_freq = strchr(str_freq, ':');
+    											if (uk_freq) {
+    												uk_freq++;
+    												tmp_freq = atol(uk_freq);
+    												if ((tmp_freq <= max_freq) && (tmp_freq >= min_freq)) {
+    													if (BK1088_SetFrequencyFM(tmp_freq, false)) {
+    														Report(1, "Set freq:%u.%u\n", tmp_freq / 10, tmp_freq % 10);
+    														putEvt(rfrEvt, 0, &que);
+    														putEvt(mdoneEvt, 0, &que);
+    													}
+    												}
+    											}
+    										}
+    									break;
+    									case menuStep:
+    										if (dev_mode == FM_MODE) {
+
+    										}
+    									break;
+    									case menuExit:
+    										if (dev_mode == FM_MODE) {
+    											putEvt(mdoneEvt, 0, &que);
+    										}
+    									break;
     								}
-    								if (keyPlayStop) {
-    									strcpy(tps, "Play...");
+    							break;
+    							case idxResh://0x23:// '#' -> stop/play
+    								if (dev_mode == SD_MODE) {
+    									//if (!tmr_ctrl) {
+    										tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    										if (keyPlayStop) keyPlayStop = false; else keyPlayStop = true;
+    									//}
+    									if (keyPlayStop) {
+    										strcpy(tps, "Play...");
+    									} else {
+    										strcpy(tps, "Pause...");
+    									}
+    									mkLineCenter(tps, fFont->width);
+    									ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    								} else if (dev_mode == FM_MODE) {
+    									switch (item) {
+    										case menuNone:
+    											clrLine(last_line, tFont->height, CYAN);
+    											item = menuFreq;
+    											set_enter = false;
+    											putEvt(menuEvt, 0, &que);
+    										break;
+    										case menuStep:
+
+    										break;
+    										case menuFreq:
+    											set_enter = true;
+    											clrLine(last_line, tFont->height, CYAN);
+    											menuX = sprintf(str_freq, "%s:", all_item[item]);
+    											ST7789_WriteString(0, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    										break;
+    									}
+    								}
+    							break;
+    							case idx0://0x30:
+    								if (dev_mode == FM_MODE) {
+    									if (set_enter) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    												break;
+    										}
+    									}
+    								}
+    							break;
+    							case idx1://0x31:// '1' -> in radio mode : prev item
+    								if (dev_mode == FM_MODE) {
+    									if (set_enter) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    											break;
+    										}
+    									} else {
+    										if (item != menuNone) {
+    											if (item) item--; else item = max_item - 1;//menuExit;
+    											putEvt(menuEvt, 0, &que);
+    										}
+    									}
+    								}
+    							break;
+    							case idx2://0x32:// '2'
+    								if (dev_mode == FM_MODE) {
+    									if (set_enter) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    												break;
+    										}
+    									}
+    								}
+    							break;
+    							case idx3:////0x33:// '3' -> in radio mode : next item
+    								if (set_enter) {
+    									switch (item) {
+    										case menuFreq:
+    											menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    											ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    											break;
+    									}
     								} else {
-    									strcpy(tps, "Pause...");
+    									if (dev_mode == FM_MODE) {
+    										if (item == menuNone) {
+    											item++;
+    											if (item >= max_item) item = 0;//menuFreq;
+    											putEvt(menuEvt, 0, &que);
+    										}
+    									}
     								}
-    								mkLineCenter(tps, fFont->width);
-    								ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-	#endif
     							break;
-    							case 0x37:
-    								if (volume) {
-    									volume--;
-    									putEvt(volEvt, 0, &que);
+    							case idx4://0x34:// '4' -> prev track
+    								if (item == menuNone) {
+    									putEvt(prevEvt, 0, &que);
+    								} else {
+    									if (dev_mode == FM_MODE) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    											break;
+    										}
+    									}
     								}
-    								//if (!tmr_ctrl) tmr_ctrl = PlayPrev(VOLUME_PULSE);
     							break;
-    							case 0x39:
-    								if (volume < 31) {
-    									volume++;
-    									putEvt(volEvt, 0, &que);
+    							case idx5://0x35:
+    								if (dev_mode == FM_MODE) {
+    									switch (item) {
+    									case menuFreq:
+    										menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    										ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    									break;
+    									}
     								}
-    								//if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
+    							break;
+    							case idx6://0x36:
+    								if (item == menuNone) {
+    									putEvt(nextEvt, 0, &que);
+    								} else {
+    									if (dev_mode == FM_MODE) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    											break;
+    										}
+    									}
+    								}
+    							break;
+    							case idx7://0x37:
+    								if (item == menuNone) {
+    									if (!volume_time) volume_time = get_tmr(0);
+    									if (volume) {
+    										volume--;
+    										if (dev_mode != SD_MODE) putEvt(volEvt, 0, &que);
+    									}
+    									//if (!tmr_ctrl) tmr_ctrl = PlayPrev(VOLUME_PULSE);
+    								} else {
+    									if (dev_mode == FM_MODE) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    											break;
+    										}
+    									}
+    								}
+    							break;
+    							case idx8://0x38:
+    								//if (item != menuNone) {
+    									if (dev_mode == FM_MODE) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    											break;
+    										}
+    									}
+    								//}
+    							break;
+    							case idx9://0x39:
+    								if (item == menuNone) {
+    									if (!volume_time) volume_time = get_tmr(0);
+    									if (volume < 31) {
+    										volume++;
+    										if (dev_mode != SD_MODE) putEvt(volEvt, 0, &que);
+    									}
+    									//if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
+    								} else {
+    									if (dev_mode == FM_MODE) {
+    										switch (item) {
+    											case menuFreq:
+    												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    											break;
+    										}
+    									}
+    								}
     							break;
     						}
     						//
     						kbdCnt++;
     						sprintf(tps, "%c:%s", (char)kbdCode, keyName(kbdCode));
     						Report(1, "Count=%lu %s\n", kbdCnt, tps);
-    						if (enc_clr) {
-    						    enc_clr = false;
-    						    clrLine(last_line, tFont->height, BLACK);
+    						if ((item == menuNone) && (dev_mode == SD_MODE)) {
+    							if (enc_clr) {
+    								enc_clr = false;
+    								clrLine(last_line, tFont->height, BLACK);
+    							}
+    							mkLineCenter(tps, tFont->width);
+    							ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
     						}
-    						mkLineCenter(tps, tFont->width);
-    						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
+    					} else {//отпускание кнопки на клавиатуре
+    						if (dev_mode == SD_MODE) {
+    							if (volume_time) {
+    								uint32_t dur = get_tmr(0) - volume_time;
+    								if (dur >= VOLUME_MAX) {
+    									switch (kbdPress) {
+    										case idx7:
+    											if (!tmr_ctrl) tmr_ctrl = PlayPrev(VOLUME_PULSE);
+    										break;
+    										case idx9:
+    											if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
+    										break;
+    									}
+    									//Report(1, "[%lu] %c:%s\n", dur, (char)kbdCode, keyName(kbdCode));
+    								} else {
+    									switch (kbdPress) {
+    										case idx7:
+    										case idx9:
+    											putEvt(volEvt, 0, &que);
+    										break;
+    									}
+    								}
+    								volume_time = 0;
+    							}
+    						}
     					}
     				}
 #endif
+    			break;
+    			case mdoneEvt:
+    				item = menuNone;
+    				clrLine(last_line, tFont->height, BLACK);
+    				int dl = sprintf(str_menu, "MIK32 + BK1088");
+    				uint16_t x = (ST7789_WIDTH - (dl * tFont->width)) >> 1;
+    				ST7789_WriteString(x, getY(last_line, tFont->height), str_menu, *tFont, CYAN, BLACK);
+    				str_freq[0] = '\0';
+    				tmp_freq = 0;
+    			break;
+    			case menuEvt:
+    				strcpy(str_menu, all_item[item]);
+    				mkLineCenter(str_menu, tFont->width);
+    				ST7789_WriteString(0, getY(last_line, tFont->height), str_menu, *tFont, BLACK, CYAN);
     			break;
         	}//switch(evt)
     		//

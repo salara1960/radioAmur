@@ -79,8 +79,9 @@
 #define ENABLE_INTERRUPTS()  __asm__ volatile("csrsi mstatus, 8")
 
 #ifdef SET_CTRL_MP3
-	#define START_STOP_PULSE 250
-	#define VOLUME_PULSE 1200
+	#define START_STOP_PULSE 300
+	#define VOLUME_PULSE 1600
+	#define VOLUME_MAX 1200
 
 	#define EMPTY_PORT1  GPIO_1
 	#define EMPTY_PIN_5  GPIO_PIN_5 // PORT1.5
@@ -211,6 +212,7 @@ extern I2C_HandleTypeDef *portOLED;
 
 	extern uint8_t cntKBD;
 	extern volatile uint16_t kbdCode;
+	extern volatile uint16_t kbdPress;
 	extern volatile uint32_t kbdCnt;
 	extern uint8_t kbdRdy;
 
@@ -263,8 +265,32 @@ enum {
 		kbdEvt,
 		prevEvt,
 		nextEvt,
+		vol0Evt,
 		volEvt,
+		menuEvt,
+		mdoneEvt,
 		errEvt,
+};
+enum {
+	menuNone = -1,
+	menuFreq,
+	menuStep,
+	menuExit
+};
+
+enum {
+	idxResh = 0x23,
+	idxStar = 0x2a,
+	idx0 = 0x30,
+	idx1,
+	idx2,
+	idx3,
+	idx4,
+	idx5,
+	idx6,
+	idx7,
+	idx8,
+	idx9
 };
 //
 #pragma pack(push,1)

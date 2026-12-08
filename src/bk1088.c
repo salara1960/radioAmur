@@ -723,7 +723,7 @@ uint16_t getFreq(uint8_t *rssi)
 	uint16_t ret = 0;
 	uint16_t word = 0;
 	if (BK1088_ReadRegister_BitBang(READ_CHANNEL_REG, &word)) {
-		HAL_DelayMs(50);
+		//HAL_DelayMs(50);
 		ret = word + min_freq;
 		if (BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word))
 			*rssi = register10.bit.RSSI;

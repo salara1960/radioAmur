@@ -20,7 +20,7 @@ RISC-V K1948BK018 Amur(ELBEAR ACE-NANO board) + ST7789(spi) + BK1088(i2c) + GPD2
 ```
 - ELBEAR ACE-NANO - отладочная плата с микроконтроллером RISC-V K1948BK018 Amur
 - IPS Display ST7789 - Модуль дисплея 248x240 (spi)
-- BK1088 - радио чип 
+- BK1088 - радио чип, диапазоны частот AM/FM/SW/LW
 - GPD2846A - модуль декодера MP3 файлов на носителях microSD и usbFlash (GPIO)
 - MPR121 - модуль клавиатуры (i2c)
 - XY-5P5W - усилител мощность 3 Вт + динамик 8Ом

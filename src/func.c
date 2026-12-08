@@ -35,7 +35,7 @@ uint8_t rx_pointer = 0;
 
 RTC_HandleTypeDef hrtc;
 
-uint32_t epoch = 1796633379;//1796312899;
+uint32_t epoch = 1796729544;//1796633379;//1796312899;
 //1796056999;//1795863299;//1795772699;//1795527199;//1795194099;//1795161899;
 //1795020004;//1794933399;//1794826799;//1794762099;//1794565399;//1794504699;
 //1794482499;//1794316099;//1794151199;//1793956750;//1793893899;//1793886799;
@@ -55,6 +55,7 @@ I2C_HandleTypeDef *portOLED = &hi2c;
 	uint8_t cntKBD = 0;
 	volatile uint16_t kbdCode = 0;
 	volatile uint32_t kbdCnt = 0;
+	volatile uint16_t kbdPress = 0;
 	uint8_t kbdRdy = 1;
 
 	bool kbdPresent = false;
@@ -302,7 +303,7 @@ bool initEvt (s_recq_t *q)
 //
 int8_t putEvt (evt_t ev, uint32_t par, s_recq_t *q)
 {
-int8_t ret = -1;
+int8_t ret = noneEvt;
 
 	q->lock = 1;
     if (q->rec[q->put].evt == noneEvt) {
@@ -319,7 +320,7 @@ int8_t ret = -1;
 //
 evt_t getEvt (s_recq_t *q, uint32_t *param)
 {
-evt_t ret = -1;
+evt_t ret = noneEvt;
 
 	if (!q->lock) {
 		//DISABLE_INTERRUPTS();
