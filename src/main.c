@@ -26,6 +26,8 @@ const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
 
 //------------------------------------------------------------------------------
 
+void DMA_CH1_Init(DMA_InitTypeDef *hdma);
+
 #ifdef SET_CLOCK_32K
 	TIMER32_HandleTypeDef htimer32_1;
 	TIMER32_CHANNEL_HandleTypeDef htimer32_channel0;
@@ -34,10 +36,10 @@ const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
 	eeprom_t eeprom_data = {0};
 #endif
 
-	bool key_enable = true;//false;
-	int8_t enc_acc = 0;     // Накопительный счётчик импульсов (-4 .. +4)
-	volatile uint32_t btn_press_time  = 0;
-	volatile uint8_t  btn_is_pressed  = 0;
+bool key_enable = true;//false;
+int8_t enc_acc = 0;     // Накопительный счётчик импульсов (-4 .. +4)
+volatile uint32_t btn_press_time  = 0;
+volatile uint8_t  btn_is_pressed  = 0;
 #if defined(SET_ENCODER)
 	uint16_t last_cnt = 0;
 #elif defined(SET_ENCODER_HARD)
@@ -63,11 +65,9 @@ const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
     bool edata_empty = false;
 #endif
 
-
-void DMA_CH1_Init(DMA_InitTypeDef *hdma);
-
 #ifdef SET_IRQ_RDS
 	bool rds_enable = false;
+	uint8_t cnt_rds = 0, last_cnt_rds = 0;
 #endif
 
 #if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
@@ -973,15 +973,14 @@ int main()
     					if ((uki = strchr(buf, '='))) {
     						uki++;
     						if (strlen(uki) >= 10) {
-    							uint32_t ep = atol(uki);
-    							if (ep > epoch) {
-    								setRTC(ep);
-    								calcTime(1, stz);
-    								Report(1, "%s - %s\n", buf, stz);
+    							epoch = atol(uki);
+    							setRTC(epoch);
+    							calcTime(1, stz);
+    							Report(1, "%s - %s\n", buf, stz);
 #ifdef SET_EEPROM_DATA
-    								if (ep > edata->epoch) putEvt(pushEvt, 0, &que);
+    							//if (epoch > edata->epoch)
+    								putEvt(pushEvt, 0, &que);
 #endif
-    							}
     						}
     					} else if ((uki = strchr(buf, '?'))) {
     						calcTime(1, stz);
@@ -1236,14 +1235,16 @@ int main()
 #ifdef SET_IRQ_RDS
     				if (readRDS(&pack[0])) {
     					//rds_t *rds = (rds_t *)&pack;
-    					Report(1, "RDS_PACK: 0x%04X 0x%04X 0x%04X 0x%04X\n", pack[0], pack[1], pack[2], pack[3]);
-    					//
-    					uint8_t cnt_rds = rdsCount();
-    					if (cnt_rds) {
-    						clrLine(last_line, tFont->height, BLACK);
-    						sprintf(tps, "RDS: %u\n", cnt_rds);
-    						mkLineCenter(tps, tFont->width);
-    						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
+    					cnt_rds = rdsCount();
+    					if (cnt_rds != last_cnt_rds) {
+    						last_cnt_rds = cnt_rds;
+    						Report(1, "RDS_PACK[%u]: 0x%04X 0x%04X 0x%04X 0x%04X\n", cnt_rds, pack[0], pack[1], pack[2], pack[3]);
+    						if (item == menuNone) {
+    							clrLine(last_line, tFont->height, BLACK);
+    							sprintf(tps, "RDS: %u\n", cnt_rds);
+    							mkLineCenter(tps, tFont->width);
+    							ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
+    						}
     					}
     				}
 #endif
