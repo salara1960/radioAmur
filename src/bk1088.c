@@ -376,7 +376,65 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     return 1;
 }
 //------------------------------------------------------------------------------
-/*
+#ifdef SET_FM_SCAN
+// Автопоиск FM-станции вверх или вниз с вызовом вашей функции установки частоты
+// start_freq: текущая частота (в тех же единицах, что принимает ваша функция, например, в кГц: 100000 или в десятках кГц: 10000)
+// min_freq, max_freq: границы диапазона в тех же единицах (например, 87500 и 108000)
+// step: шаг перестройки (например, 100 для кГц или 10 для десятков кГц)
+// seek_up: 1 = поиск вверх, 0 = поиск вниз
+uint32_t BK1088E_Seek_FM(uint32_t start_freq, uint32_t min_freq, uint32_t max_freq, uint32_t step, uint8_t seek_up)
+{
+	uint32_t current_freq = start_freq;
+	uint16_t reg02, reg0A, reg0B;
+	uint16_t max_steps = (uint16_t)((max_freq - min_freq) / step);
+
+    // Пороги захвата для FM (отсекают шум эфира и гармоники кварца)
+    const uint8_t MIN_RSSI = 25; // Минимальный уровень сигнала (дБмкВ)
+    const uint8_t MIN_SNR  = 4;  // Минимальное соотношение сигнал/шум (0..15)
+
+    // Приглушаем звук (DMUTE = 1) на время сканирования
+    BK1088_ReadRegister_BitBang(0x02, &reg02);
+    reg02 |= (1 << 14);
+    BK1088_WriteRegister_BitBang(0x02, reg02);
+
+    for (uint16_t i = 0; i < max_steps; i++) {
+        // Сдвигаем частоту с циклическим переходом через границы
+        if (seek_up) {
+            current_freq += step;
+            if (current_freq > max_freq) current_freq = min_freq;
+        } else {
+            if (current_freq <= min_freq) current_freq = max_freq;
+            else current_freq -= step;
+        }
+
+        // ---> ЗАМЕНИТЕ ЭТУ СТРОКУ НА ВЫЗОВ ВАШЕЙ РАБОЧЕЙ ФУНКЦИИ FM <---
+        BK1088_SetFrequencyFM(current_freq / 100, false);//Your_Working_FM_SetFreq(current_freq);
+
+        // Пауза 15-20 мс для стабилизации детектора SNR и АРУ
+        // Замените на вашу функцию задержки (например, HAL_Delay(20))
+        HAL_DelayMs(20);//for (volatile uint32_t d = 0; d < 40000; d++);
+
+        // Читаем регистры статуса 0x0A и 0x0B
+        BK1088_ReadRegister_BitBang(0x0A, &reg0A);
+        BK1088_ReadRegister_BitBang(0x0B, &reg0B);
+
+        uint8_t rssi  = reg0A & 0x00FF;
+        uint8_t afcrl = (reg0A >> 12) & 0x01;
+        uint8_t snr   = (reg0B >> 8) & 0x0F;
+
+        // Проверяем критерии захвата станции
+        if ((afcrl == 0) && (rssi >= MIN_RSSI) && (snr >= MIN_SNR)) {
+            break; // Станция найдена!
+        }
+    }
+
+    // Включаем звук обратно (DMUTE = 0)
+    reg02 &= ~(1 << 14);
+    BK1088_WriteRegister_BitBang(0x02, reg02);
+
+    return current_freq;
+}
+/**/
 void BK1088_ScanBand(void)
 {
 uint16_t status = 0;
@@ -490,7 +548,7 @@ uint16_t actual_channel = 0;
 
     if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, 0x8001)) devError |= devRF;
 }
-*/
+#endif
 //------------------------------------------------------------------------------
 uint8_t setVolume(uint8_t vol, bool dbg)
 {
@@ -837,6 +895,5 @@ uint8_t BK1088E_SetFMMode(void)
     return 1;
 }
 //------------------------------------------------------------------------------
-
 
 

@@ -51,6 +51,7 @@
 //#define SET_ENCODER_HARD
 //#define SET_ENCODER
 #define SET_CTRL_MP3
+//#define SET_FM_SCAN
 
 
 #define LINE_SIZE       64
@@ -244,6 +245,7 @@ enum {
 		secEvt,
 		adcEvt, //start adc temp channel
 		air_rstEvt,
+		muteEvt,
 		rfrEvt,
 		rdsEvt,
 		prnEvt,

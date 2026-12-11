@@ -862,6 +862,7 @@ int main()
 #ifdef SET_CTRL_MP3
     tmr_ctrl = startPlayStop(START_STOP_PULSE);
     keyPlayStop = false;
+    //
     uint16_t tmp_freq = freq;
     char str_freq[32] = {0};
     char *uk_freq = NULL;
@@ -875,9 +876,12 @@ int main()
     Soft_I2C_Init();
     Report(1, "Soft I2C for BK1088 init OK\n");
 
-    //uint8_t scan_flag = 0;
+#ifdef SET_FM_SCAN
+    uint8_t scan_flag = 0;
+#endif
     uint8_t reg = 1;
     uint16_t radio_id = 0;
+    bool on_mute = false;
 
 #ifdef SET_IRQ_RDS
     	uint16_t pack[4] = {0};
@@ -895,15 +899,7 @@ int main()
     		}
 #endif
     		if (dev_mode != SD_MODE) {
-    			HAL_DelayMs(50);
-    			if (BK1088_SetFrequencyFM(freq, false)) {
-    				Report(1, "Set freq=%u.%u\n", freq / 10, freq % 10);
-    				sprintf(tps, "%u.%u MHz", freq / 10, freq % 10);
-    				mkLineCenter(tps, fFont->width);
-    				ST7789_WriteString(0, getY(2, fFont->height), tps, *tFont, MAGENTA, WHITE);
-    				HAL_DelayMs(50);
-    				putEvt(rfrEvt, 0, &que);
-    			} else Report(1, "Error set freq to %u.%u !\n", freq / 10, freq % 10);
+    			putEvt(rfEvt, 0, &que);
     		} else {
     			putEvt(mp3Evt, 0, &que);
     		}
@@ -1053,22 +1049,31 @@ int main()
     				} else if (strstr(buf, "rssi?")) {
     					if (dev_mode != SD_MODE) putEvt(rfrEvt, 0, &que);
     				}
-    				/*else if ((uki = strstr(buf, "scan"))) {
+#ifdef SET_FM_SCAN
+    				else if ((uki = strstr(buf, "scan"))) {
     					if (!scan_flag && (dev_mode != SD_MODE)) {
     						scan_flag = true;
-    						//clrLine(last_line, tFont->height, BLACK);
-    						sprintf(tps, "Start scan..");
-    						mkLineCenter(tps, tFont->width);//uint16_t x = (ST7789_WIDTH - (dlin * tFont->width)) >> 1;
-    						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, CYAN, BLACK);
+    						if (item == menuNone) {
+    							clrLine(last_line, tFont->height, BLACK);
+    							sprintf(tps, "Start scan..");
+    							mkLineCenter(tps, tFont->width);//uint16_t x = (ST7789_WIDTH - (dlin * tFont->width)) >> 1;
+    							ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, CYAN, BLACK);
+    						}
 
-    						BK1088_ScanBand();
+    						//BK1088_ScanBand();
+    						uint32_t cur_freq = BK1088E_Seek_FM(64100, 64000, 108000, 100, 1);
+    						cur_freq /= 100;
+    						Report(1, "Found station -> freq=%lu.%lu MHz\n", cur_freq / 10, cur_freq % 10);
 
-    						//clrLine(last_line, tFont->height, BLACK);
-    						sprintf(tps, "Stop done");
-    						mkLineCenter(tps, tFont->width);//x = (ST7789_WIDTH - (dlin * tFont->width)) >> 1;
-    						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, CYAN, BLACK);
+    						if (item == menuNone) {
+    							clrLine(last_line, tFont->height, BLACK);
+    							sprintf(tps, "Stop scan");
+    							mkLineCenter(tps, tFont->width);//x = (ST7789_WIDTH - (dlin * tFont->width)) >> 1;
+    							ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, CYAN, BLACK);
+    						}
     					}
-    				}*/
+    				}
+#endif
     				else if ((uki = strstr(buf, "vol="))) {
     					uki += 4;
     					volume = atol(uki);
@@ -1098,9 +1103,8 @@ int main()
     					Report(1, "Current BAND '%s' (%u)\n", bandName(band, dev_mode), band);
     				} else if ((uki = strstr(buf, "mute="))) {
     					uki += 5;
-    					bool on = false;
-    					if (strstr(uki, "on")) on = true;
-    					if (mute(on)) Report(1, "Mute audio %s\n", on ? "ON" : "OFF");
+    					if (strstr(uki, "on")) on_mute = true; else on_mute = false;
+    					putEvt(muteEvt, 0, &que);
     				} else if (strstr(buf, "next")) {
     					putEvt(nextEvt, 0, &que);
     				} else if (strstr(buf, "prev")) {
@@ -1141,6 +1145,18 @@ int main()
     					Report(1, "Unknown cmd: '%s'\n", buf);
     				}
     				buf[0] = 0;
+    			break;
+    			case muteEvt:
+    				if (mute(on_mute)) {
+    					sprintf(tps, "Mute %s", on_mute ? "ON" : "OFF");
+    					Report(1, "%s\n", tps);
+    					if (enc_clr) {
+    						enc_clr = false;
+    						clrLine(last_line, tFont->height, BLACK);
+    					}
+    					mkLineCenter(tps, tFont->width);
+    					ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
+    				}
     			break;
     			case volEvt:
     			{
@@ -1277,10 +1293,10 @@ int main()
     					dev_mode = SD_MODE;
     					save_freq = freq;
 #ifdef SET_CTRL_MP3
-    					//if (!keyPlayStop) {
+    					if (!keyPlayStop) {
     						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);//play
     						keyPlayStop = true;
-    					//}
+    					}
 #endif
     					strcpy(tps, "Play...");
     					mkLineCenter(tps, fFont->width);
@@ -1306,10 +1322,10 @@ int main()
     					dev_mode = FM_MODE;
     					freq = save_freq;
 #ifdef SET_CTRL_MP3
-    					//if (keyPlayStop) {
-    						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    					if (keyPlayStop) {
+    						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);//stop
     						keyPlayStop = false;
-    					//}
+    					}
     					Report(1, "Switch to RADIO mode OK '%s'\n", keyPlayStop ? "play" : "stop");
 #endif
     					//strcpy(tps, "Pause...");
@@ -1454,6 +1470,9 @@ int main()
     												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
     												break;
     										}
+    									} else {//mute
+    										if (on_mute) on_mute = false; else on_mute = true;
+    										putEvt(muteEvt, 0, &que);
     									}
     								}
     							break;

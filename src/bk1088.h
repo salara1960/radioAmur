@@ -347,7 +347,10 @@ uint8_t BK1088_ReadRegister_BitBang(uint8_t reg, uint16_t *val);
 uint8_t BK1088_WriteRegister_BitBang(uint8_t reg, uint16_t val);
 uint8_t BK1088_Radio_Init(uint8_t band, uint8_t volume, uint8_t space);
 uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg);
-//void BK1088_ScanBand(void);
+#ifdef SET_FM_SCAN
+	void BK1088_ScanBand(void);
+	uint32_t BK1088E_Seek_FM(uint32_t start_freq, uint32_t min_freq, uint32_t max_freq, uint32_t step, uint8_t seek_up);
+#endif
 uint8_t setVolume(uint8_t vol, bool dbg);
 uint8_t getVolume(bool dbg);
 uint8_t setStep(uint8_t vol, bool dbg);

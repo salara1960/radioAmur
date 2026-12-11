@@ -446,7 +446,7 @@ Discarded input sections
  .debug_macro   0x00000000      0x1a2 ./src/func.o
  .debug_macro   0x00000000       0x16 ./src/func.o
  .debug_macro   0x00000000       0x4c ./src/func.o
- .debug_macro   0x00000000       0xe3 ./src/func.o
+ .debug_macro   0x00000000       0xe4 ./src/func.o
  .group         0x00000000        0xc ./src/main.o
  .group         0x00000000        0xc ./src/main.o
  .group         0x00000000        0xc ./src/main.o
@@ -629,7 +629,7 @@ Discarded input sections
  .debug_macro   0x00000000      0x1a2 ./src/main.o
  .debug_macro   0x00000000       0x16 ./src/main.o
  .debug_macro   0x00000000       0x4c ./src/main.o
- .debug_macro   0x00000000       0xe3 ./src/main.o
+ .debug_macro   0x00000000       0xe4 ./src/main.o
  .group         0x00000000        0xc ./src/mpr121.o
  .group         0x00000000        0xc ./src/mpr121.o
  .group         0x00000000        0xc ./src/mpr121.o
@@ -814,7 +814,7 @@ Discarded input sections
  .debug_macro   0x00000000      0x1a2 ./src/mpr121.o
  .debug_macro   0x00000000       0x16 ./src/mpr121.o
  .debug_macro   0x00000000       0x4c ./src/mpr121.o
- .debug_macro   0x00000000       0xe3 ./src/mpr121.o
+ .debug_macro   0x00000000       0xe4 ./src/mpr121.o
  .group         0x00000000        0xc ./src/st7789.o
  .group         0x00000000        0xc ./src/st7789.o
  .group         0x00000000        0xc ./src/st7789.o
@@ -1021,7 +1021,7 @@ Discarded input sections
  .debug_macro   0x00000000      0x1a2 ./src/st7789.o
  .debug_macro   0x00000000       0x16 ./src/st7789.o
  .debug_macro   0x00000000       0x4c ./src/st7789.o
- .debug_macro   0x00000000       0xe3 ./src/st7789.o
+ .debug_macro   0x00000000       0xe4 ./src/st7789.o
  .debug_macro   0x00000000      0x18f ./src/st7789.o
  .data          0x00000000        0x0 ./framework/shared/runtime/crt0.o
  .bss           0x00000000        0x0 ./framework/shared/runtime/crt0.o
@@ -3626,7 +3626,7 @@ END GROUP
                 0x8000022c                        __RAM_TEXT_IMAGE_END__ = (LOADADDR (.ram_text) + SIZEOF (.ram_text))
                 0x00000001                        ASSERT ((__RAM_TEXT_IMAGE_END__ < (ORIGIN (REGION_TEXT) + LENGTH (REGION_TEXT))), REGION_TEXT segment overflows)
 
-.text           0x8000022c     0xc05c
+.text           0x8000022c     0xc0c4
                 [!provide]                        PROVIDE (__TEXT_START__ = .)
  *(.text.SmallSystemInit)
  *(.text)
@@ -3832,593 +3832,592 @@ END GROUP
                 0x80001b34       0x7e ./src/main.o
                 0x80001b34                prnEdata
  .text.startup.main
-                0x80001bb2     0x176c ./src/main.o
+                0x80001bb2     0x1806 ./src/main.o
                 0x80001bb2                main
  .text.trap_handler
-                0x8000331e      0x160 ./src/main.o
-                0x8000331e                trap_handler
+                0x800033b8      0x160 ./src/main.o
+                0x800033b8                trap_handler
  .text.kbdWriteRegs
-                0x8000347e       0x72 ./src/mpr121.o
-                0x8000347e                kbdWriteRegs
+                0x80003518       0x72 ./src/mpr121.o
+                0x80003518                kbdWriteRegs
  .text.kbdReadRegs
-                0x800034f0       0x6c ./src/mpr121.o
-                0x800034f0                kbdReadRegs
+                0x8000358a       0x6c ./src/mpr121.o
+                0x8000358a                kbdReadRegs
  .text.KBD_getAddr
-                0x8000355c       0x90 ./src/mpr121.o
-                0x8000355c                KBD_getAddr
- .text.kbdInit  0x800035ec      0x148 ./src/mpr121.o
-                0x800035ec                kbdInit
+                0x800035f6       0x90 ./src/mpr121.o
+                0x800035f6                KBD_getAddr
+ .text.kbdInit  0x80003686      0x148 ./src/mpr121.o
+                0x80003686                kbdInit
  .text.kbd_get_touch
-                0x80003734       0xc0 ./src/mpr121.o
-                0x80003734                kbd_get_touch
+                0x800037ce       0xc0 ./src/mpr121.o
+                0x800037ce                kbd_get_touch
  .text.ST7789_WriteCommand
-                0x800037f4       0x4a ./src/st7789.o
+                0x8000388e       0x4a ./src/st7789.o
  .text.ST7789_WriteSmallData
-                0x8000383e       0x4a ./src/st7789.o
+                0x800038d8       0x4a ./src/st7789.o
  .text.ST7789_SetAddressWindow
-                0x80003888       0x9e ./src/st7789.o
+                0x80003922       0x9e ./src/st7789.o
  .text.ST7789_WriteData
-                0x80003926       0x9e ./src/st7789.o
+                0x800039c0       0x9e ./src/st7789.o
  .text.ST7789_WriteDataLine.constprop.0
-                0x800039c4       0x72 ./src/st7789.o
- .text.ipsOn    0x80003a36       0x2a ./src/st7789.o
-                0x80003a36                ipsOn
+                0x80003a5e       0x72 ./src/st7789.o
+ .text.ipsOn    0x80003ad0       0x2a ./src/st7789.o
+                0x80003ad0                ipsOn
  .text.ST7789_SetRotation
-                0x80003a60       0x44 ./src/st7789.o
-                0x80003a60                ST7789_SetRotation
+                0x80003afa       0x44 ./src/st7789.o
+                0x80003afa                ST7789_SetRotation
  .text.ST7789_Reset
-                0x80003aa4       0x36 ./src/st7789.o
-                0x80003aa4                ST7789_Reset
+                0x80003b3e       0x36 ./src/st7789.o
+                0x80003b3e                ST7789_Reset
  .text.ST7789_Fill_Color
-                0x80003ada       0x74 ./src/st7789.o
-                0x80003ada                ST7789_Fill_Color
+                0x80003b74       0x74 ./src/st7789.o
+                0x80003b74                ST7789_Fill_Color
  .text.ST7789_Init
-                0x80003b4e      0x198 ./src/st7789.o
-                0x80003b4e                ST7789_Init
+                0x80003be8      0x198 ./src/st7789.o
+                0x80003be8                ST7789_Init
  .text.ST7789_Fill
-                0x80003ce6       0x74 ./src/st7789.o
-                0x80003ce6                ST7789_Fill
- .text.getY     0x80003d5a       0x1e ./src/st7789.o
-                0x80003d5a                getY
- .text.clrLine  0x80003d78       0x84 ./src/st7789.o
-                0x80003d78                clrLine
+                0x80003d80       0x74 ./src/st7789.o
+                0x80003d80                ST7789_Fill
+ .text.getY     0x80003df4       0x1e ./src/st7789.o
+                0x80003df4                getY
+ .text.clrLine  0x80003e12       0x84 ./src/st7789.o
+                0x80003e12                clrLine
  .text.clrLines
-                0x80003dfc       0x9e ./src/st7789.o
-                0x80003dfc                clrLines
+                0x80003e96       0x9e ./src/st7789.o
+                0x80003e96                clrLines
  .text.ST7789_WriteChar
-                0x80003e9a       0xac ./src/st7789.o
-                0x80003e9a                ST7789_WriteChar
+                0x80003f34       0xac ./src/st7789.o
+                0x80003f34                ST7789_WriteChar
  .text.ST7789_WriteString
-                0x80003f46       0xae ./src/st7789.o
-                0x80003f46                ST7789_WriteString
+                0x80003fe0       0xae ./src/st7789.o
+                0x80003fe0                ST7789_WriteString
  .text.mkLineCenter
-                0x80003ff4       0x7e ./src/st7789.o
-                0x80003ff4                mkLineCenter
+                0x8000408e       0x7e ./src/st7789.o
+                0x8000408e                mkLineCenter
  .text.HAL_DMA_MspInit
-                0x80004072        0xc ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x80004072                HAL_DMA_MspInit
+                0x8000410c        0xc ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x8000410c                HAL_DMA_MspInit
  .text.HAL_DMA_ClearLocalIrq
-                0x8000407e       0x16 ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x8000407e                HAL_DMA_ClearLocalIrq
+                0x80004118       0x16 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x80004118                HAL_DMA_ClearLocalIrq
  .text.HAL_DMA_ClearGlobalIrq
-                0x80004094       0x16 ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x80004094                HAL_DMA_ClearGlobalIrq
+                0x8000412e       0x16 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x8000412e                HAL_DMA_ClearGlobalIrq
  .text.HAL_DMA_ClearErrorIrq
-                0x800040aa       0x16 ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x800040aa                HAL_DMA_ClearErrorIrq
+                0x80004144       0x16 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x80004144                HAL_DMA_ClearErrorIrq
  .text.HAL_DMA_ClearIrq
-                0x800040c0       0x1a ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x800040c0                HAL_DMA_ClearIrq
+                0x8000415a       0x1a ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x8000415a                HAL_DMA_ClearIrq
  .text.HAL_DMA_SetCurrentValue
-                0x800040da       0x18 ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x800040da                HAL_DMA_SetCurrentValue
+                0x80004174       0x18 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x80004174                HAL_DMA_SetCurrentValue
  .text.HAL_DMA_Init
-                0x800040f2       0x2e ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x800040f2                HAL_DMA_Init
+                0x8000418c       0x2e ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x8000418c                HAL_DMA_Init
  .text.HAL_DMA_Wait
-                0x80004120       0x1e ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x80004120                HAL_DMA_Wait
+                0x800041ba       0x1e ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x800041ba                HAL_DMA_Wait
  .text.HAL_DMA_Start
-                0x8000413e       0x7c ./framework/hal/peripherals/Source/mik32_hal_dma.o
-                0x8000413e                HAL_DMA_Start
+                0x800041d8       0x7c ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x800041d8                HAL_DMA_Start
  .text.HAL_EEPROM_Erase
-                0x800041ba       0x60 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x800041ba                HAL_EEPROM_Erase
+                0x80004254       0x60 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x80004254                HAL_EEPROM_Erase
  .text.HAL_EEPROM_Write
-                0x8000421a       0x7e ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x8000421a                HAL_EEPROM_Write
+                0x800042b4       0x7e ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x800042b4                HAL_EEPROM_Write
  .text.HAL_EEPROM_Read
-                0x80004298       0x58 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x80004298                HAL_EEPROM_Read
+                0x80004332       0x58 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x80004332                HAL_EEPROM_Read
  .text.HAL_EEPROM_SetMode
-                0x800042f0       0x1c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x800042f0                HAL_EEPROM_SetMode
+                0x8000438a       0x1c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x8000438a                HAL_EEPROM_SetMode
  .text.HAL_EEPROM_SetErrorCorrection
-                0x8000430c       0x1c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x8000430c                HAL_EEPROM_SetErrorCorrection
+                0x800043a6       0x1c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x800043a6                HAL_EEPROM_SetErrorCorrection
  .text.HAL_EEPROM_SetInterrupt
-                0x80004328       0x1c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x80004328                HAL_EEPROM_SetInterrupt
+                0x800043c2       0x1c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x800043c2                HAL_EEPROM_SetInterrupt
  .text.HAL_EEPROM_Init
-                0x80004344       0x3e ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x80004344                HAL_EEPROM_Init
+                0x800043de       0x3e ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x800043de                HAL_EEPROM_Init
  .text.HAL_EEPROM_CalculateTimings
-                0x80004382       0x56 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
-                0x80004382                HAL_EEPROM_CalculateTimings
+                0x8000441c       0x56 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x8000441c                HAL_EEPROM_CalculateTimings
  .text.HAL_GPIO_Init
-                0x800043d8      0x102 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
-                0x800043d8                HAL_GPIO_Init
+                0x80004472      0x102 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x80004472                HAL_GPIO_Init
  .text.HAL_GPIO_WritePin
-                0x800044da        0xa ./framework/hal/peripherals/Source/mik32_hal_gpio.o
-                0x800044da                HAL_GPIO_WritePin
+                0x80004574        0xa ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x80004574                HAL_GPIO_WritePin
  .text.HAL_GPIO_TogglePin
-                0x800044e4        0x8 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
-                0x800044e4                HAL_GPIO_TogglePin
+                0x8000457e        0x8 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x8000457e                HAL_GPIO_TogglePin
  .text.HAL_GPIO_InitInterruptLine
-                0x800044ec       0x7c ./framework/hal/peripherals/Source/mik32_hal_gpio.o
-                0x800044ec                HAL_GPIO_InitInterruptLine
+                0x80004586       0x7c ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x80004586                HAL_GPIO_InitInterruptLine
  .text.HAL_GPIO_LineInterruptState
-                0x80004568       0x1c ./framework/hal/peripherals/Source/mik32_hal_gpio.o
-                0x80004568                HAL_GPIO_LineInterruptState
+                0x80004602       0x1c ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x80004602                HAL_GPIO_LineInterruptState
  .text.HAL_GPIO_ClearInterrupts
-                0x80004584       0x10 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
-                0x80004584                HAL_GPIO_ClearInterrupts
+                0x8000461e       0x10 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x8000461e                HAL_GPIO_ClearInterrupts
  .text.HAL_I2C_MspInit
-                0x80004594       0x72 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004594                HAL_I2C_MspInit
+                0x8000462e       0x72 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x8000462e                HAL_I2C_MspInit
  .text.HAL_I2C_Disable
-                0x80004606        0xa ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004606                HAL_I2C_Disable
+                0x800046a0        0xa ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800046a0                HAL_I2C_Disable
  .text.HAL_I2C_Enable
-                0x80004610        0xc ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004610                HAL_I2C_Enable
+                0x800046aa        0xc ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800046aa                HAL_I2C_Enable
  .text.HAL_I2C_AnalogFilterInit
-                0x8000461c       0x18 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x8000461c                HAL_I2C_AnalogFilterInit
+                0x800046b6       0x18 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800046b6                HAL_I2C_AnalogFilterInit
  .text.HAL_I2C_DigitalFilterInit
-                0x80004634       0x22 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004634                HAL_I2C_DigitalFilterInit
+                0x800046ce       0x22 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800046ce                HAL_I2C_DigitalFilterInit
  .text.HAL_I2C_SetClockSpeed
-                0x80004656       0x30 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004656                HAL_I2C_SetClockSpeed
+                0x800046f0       0x30 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800046f0                HAL_I2C_SetClockSpeed
  .text.HAL_I2C_NoStretchMode
-                0x80004686       0x1e ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004686                HAL_I2C_NoStretchMode
+                0x80004720       0x1e ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004720                HAL_I2C_NoStretchMode
  .text.HAL_I2C_OwnAddress1
-                0x800046a4       0x40 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x800046a4                HAL_I2C_OwnAddress1
+                0x8000473e       0x40 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x8000473e                HAL_I2C_OwnAddress1
  .text.HAL_I2C_OwnAddress2
-                0x800046e4       0x30 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x800046e4                HAL_I2C_OwnAddress2
+                0x8000477e       0x30 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x8000477e                HAL_I2C_OwnAddress2
  .text.HAL_I2C_GeneralCall
-                0x80004714       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004714                HAL_I2C_GeneralCall
+                0x800047ae       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800047ae                HAL_I2C_GeneralCall
  .text.HAL_I2C_SBCMode
-                0x8000472e       0x18 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x8000472e                HAL_I2C_SBCMode
+                0x800047c8       0x18 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800047c8                HAL_I2C_SBCMode
  .text.HAL_I2C_SlaveInit
-                0x80004746       0x24 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004746                HAL_I2C_SlaveInit
+                0x800047e0       0x24 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800047e0                HAL_I2C_SlaveInit
  .text.HAL_I2C_Init
-                0x8000476a       0x5c ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x8000476a                HAL_I2C_Init
+                0x80004804       0x5c ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004804                HAL_I2C_Init
  .text.HAL_I2C_AutoEnd
-                0x800047c6       0x18 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x800047c6                HAL_I2C_AutoEnd
+                0x80004860       0x18 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004860                HAL_I2C_AutoEnd
  .text.HAL_I2C_Master_WaitTC
-                0x800047de       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x800047de                HAL_I2C_Master_WaitTC
+                0x80004878       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004878                HAL_I2C_Master_WaitTC
  .text.HAL_I2C_Master_WaitTCR
-                0x800047f8       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x800047f8                HAL_I2C_Master_WaitTCR
+                0x80004892       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004892                HAL_I2C_Master_WaitTCR
  .text.HAL_I2C_Master_WaitTXIS
-                0x80004812       0x40 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004812                HAL_I2C_Master_WaitTXIS
+                0x800048ac       0x40 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800048ac                HAL_I2C_Master_WaitTXIS
  .text.HAL_I2C_Master_WaitRXNE
-                0x80004852       0x36 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004852                HAL_I2C_Master_WaitRXNE
+                0x800048ec       0x36 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x800048ec                HAL_I2C_Master_WaitRXNE
  .text.HAL_I2C_Master_SlaveAddress
-                0x80004888       0x46 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004888                HAL_I2C_Master_SlaveAddress
+                0x80004922       0x46 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004922                HAL_I2C_Master_SlaveAddress
  .text.HAL_I2C_WaitBusy
-                0x800048ce       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x800048ce                HAL_I2C_WaitBusy
+                0x80004968       0x1a ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004968                HAL_I2C_WaitBusy
  .text.HAL_I2C_Master_Transmit
-                0x800048e8      0x15e ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x800048e8                HAL_I2C_Master_Transmit
+                0x80004982      0x15e ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004982                HAL_I2C_Master_Transmit
  .text.HAL_I2C_Master_Receive
-                0x80004a46      0x178 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
-                0x80004a46                HAL_I2C_Master_Receive
+                0x80004ae0      0x178 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x80004ae0                HAL_I2C_Master_Receive
  .text.HAL_IRQ_EnableInterrupts
-                0x80004bbe       0x10 ./framework/hal/peripherals/Source/mik32_hal_irq.o
-                0x80004bbe                HAL_IRQ_EnableInterrupts
+                0x80004c58       0x10 ./framework/hal/peripherals/Source/mik32_hal_irq.o
+                0x80004c58                HAL_IRQ_EnableInterrupts
  .text.HAL_EPIC_MaskEdgeSet
-                0x80004bce       0x10 ./framework/hal/peripherals/Source/mik32_hal_irq.o
-                0x80004bce                HAL_EPIC_MaskEdgeSet
+                0x80004c68       0x10 ./framework/hal/peripherals/Source/mik32_hal_irq.o
+                0x80004c68                HAL_EPIC_MaskEdgeSet
  .text.HAL_EPIC_MaskLevelSet
-                0x80004bde        0xc ./framework/hal/peripherals/Source/mik32_hal_irq.o
-                0x80004bde                HAL_EPIC_MaskLevelSet
+                0x80004c78        0xc ./framework/hal/peripherals/Source/mik32_hal_irq.o
+                0x80004c78                HAL_EPIC_MaskLevelSet
  .text.HAL_PCC_FreqMonRefSet
-                0x80004bea       0x7a ./framework/hal/peripherals/Source/mik32_hal_pcc.o
-                0x80004bea                HAL_PCC_FreqMonRefSet
+                0x80004c84       0x7a ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x80004c84                HAL_PCC_FreqMonRefSet
  .text.HAL_PCC_SetOscSystem
-                0x80004c64       0x6e ./framework/hal/peripherals/Source/mik32_hal_pcc.o
-                0x80004c64                HAL_PCC_SetOscSystem
+                0x80004cfe       0x6e ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x80004cfe                HAL_PCC_SetOscSystem
  .text.HAL_PCC_RTCClock
-                0x80004cd2       0x82 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
-                0x80004cd2                HAL_PCC_RTCClock
+                0x80004d6c       0x82 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x80004d6c                HAL_PCC_RTCClock
  .text.HAL_PCC_CPURTCClock
-                0x80004d54       0x4a ./framework/hal/peripherals/Source/mik32_hal_pcc.o
-                0x80004d54                HAL_PCC_CPURTCClock
+                0x80004dee       0x4a ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x80004dee                HAL_PCC_CPURTCClock
  .text.HAL_PCC_Config
-                0x80004d9e       0xe4 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
-                0x80004d9e                HAL_PCC_Config
+                0x80004e38       0xe4 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x80004e38                HAL_PCC_Config
  .text.HAL_PCC_GetSysClockFreq
-                0x80004e82       0x1c ./framework/hal/peripherals/Source/mik32_hal_pcc.o
-                0x80004e82                HAL_PCC_GetSysClockFreq
+                0x80004f1c       0x1c ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x80004f1c                HAL_PCC_GetSysClockFreq
  .text.HAL_RTC_WaitFlag
-                0x80004e9e       0x22 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
-                0x80004e9e                HAL_RTC_WaitFlag
+                0x80004f38       0x22 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x80004f38                HAL_RTC_WaitFlag
  .text.HAL_RTC_Disable
-                0x80004ec0       0x14 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
-                0x80004ec0                HAL_RTC_Disable
+                0x80004f5a       0x14 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x80004f5a                HAL_RTC_Disable
  .text.HAL_RTC_Enable
-                0x80004ed4       0x16 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
-                0x80004ed4                HAL_RTC_Enable
+                0x80004f6e       0x16 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x80004f6e                HAL_RTC_Enable
  .text.HAL_RTC_SetTime
-                0x80004eea       0x52 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
-                0x80004eea                HAL_RTC_SetTime
+                0x80004f84       0x52 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x80004f84                HAL_RTC_SetTime
  .text.HAL_RTC_SetDate
-                0x80004f3c       0x5a ./framework/hal/peripherals/Source/mik32_hal_rtc.o
-                0x80004f3c                HAL_RTC_SetDate
+                0x80004fd6       0x5a ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x80004fd6                HAL_RTC_SetDate
  .text.HAL_RTC_GetDate
-                0x80004f96       0x62 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
-                0x80004f96                HAL_RTC_GetDate
+                0x80005030       0x62 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x80005030                HAL_RTC_GetDate
  .text.HAL_RTC_GetTime
-                0x80004ff8       0x58 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
-                0x80004ff8                HAL_RTC_GetTime
+                0x80005092       0x58 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x80005092                HAL_RTC_GetTime
  .text.HAL_SPI_MspInit
-                0x80005050      0x13a ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x80005050                HAL_SPI_MspInit
+                0x800050ea      0x13a ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x800050ea                HAL_SPI_MspInit
  .text.HAL_SPI_SetDelayBTWN
-                0x8000518a       0x18 ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x8000518a                HAL_SPI_SetDelayBTWN
+                0x80005224       0x18 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x80005224                HAL_SPI_SetDelayBTWN
  .text.HAL_SPI_SetDelayAFTER
-                0x800051a2       0x18 ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x800051a2                HAL_SPI_SetDelayAFTER
+                0x8000523c       0x18 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x8000523c                HAL_SPI_SetDelayAFTER
  .text.HAL_SPI_SetDelayINIT
-                0x800051ba       0x12 ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x800051ba                HAL_SPI_SetDelayINIT
+                0x80005254       0x12 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x80005254                HAL_SPI_SetDelayINIT
  .text.HAL_SPI_ClearTXFIFO
-                0x800051cc        0xc ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x800051cc                HAL_SPI_ClearTXFIFO
+                0x80005266        0xc ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x80005266                HAL_SPI_ClearTXFIFO
  .text.HAL_SPI_ClearRXFIFO
-                0x800051d8        0xc ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x800051d8                HAL_SPI_ClearRXFIFO
+                0x80005272        0xc ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x80005272                HAL_SPI_ClearRXFIFO
  .text.HAL_SPI_ClearError
-                0x800051e4       0x2c ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x800051e4                HAL_SPI_ClearError
+                0x8000527e       0x2c ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x8000527e                HAL_SPI_ClearError
  .text.HAL_SPI_Disable
-                0x80005210        0xc ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x80005210                HAL_SPI_Disable
+                0x800052aa        0xc ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x800052aa                HAL_SPI_Disable
  .text.HAL_SPI_Init
-                0x8000521c       0xb2 ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x8000521c                HAL_SPI_Init
+                0x800052b6       0xb2 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x800052b6                HAL_SPI_Init
  .text.HAL_SPI_Exchange
-                0x800052ce       0xa4 ./framework/hal/peripherals/Source/mik32_hal_spi.o
-                0x800052ce                HAL_SPI_Exchange
+                0x80005368       0xa4 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x80005368                HAL_SPI_Exchange
  .text.HAL_TSENS_MspInit
-                0x80005372        0xa ./framework/hal/peripherals/Source/mik32_hal_tsens.o
-                0x80005372                HAL_TSENS_MspInit
+                0x8000540c        0xa ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x8000540c                HAL_TSENS_MspInit
  .text.HAL_TSENS_ClockSource
-                0x8000537c       0x20 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
-                0x8000537c                HAL_TSENS_ClockSource
+                0x80005416       0x20 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x80005416                HAL_TSENS_ClockSource
  .text.HAL_TSENS_Clock
-                0x8000539c       0xb6 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
-                0x8000539c                HAL_TSENS_Clock
+                0x80005436       0xb6 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x80005436                HAL_TSENS_Clock
  .text.HAL_TSENS_Init
-                0x80005452       0x34 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
-                0x80005452                HAL_TSENS_Init
+                0x800054ec       0x34 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x800054ec                HAL_TSENS_Init
  .text.HAL_TSENS_GetTemperature
-                0x80005486       0x3a ./framework/hal/peripherals/Source/mik32_hal_tsens.o
-                0x80005486                HAL_TSENS_GetTemperature
+                0x80005520       0x3a ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x80005520                HAL_TSENS_GetTemperature
  .text.HAL_TSENS_ContinuousStart
-                0x800054c0       0x10 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
-                0x800054c0                HAL_TSENS_ContinuousStart
+                0x8000555a       0x10 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x8000555a                HAL_TSENS_ContinuousStart
  .text.HAL_TSENS_SingleStart
-                0x800054d0       0x62 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
-                0x800054d0                HAL_TSENS_SingleStart
+                0x8000556a       0x62 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x8000556a                HAL_TSENS_SingleStart
  .text.HAL_USART_MspInit
-                0x80005532      0x18e ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x80005532                HAL_USART_MspInit
+                0x800055cc      0x18e ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x800055cc                HAL_USART_MspInit
  .text.HAL_USART_Read_ReceiveEnableAck
-                0x800056c0        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x800056c0                HAL_USART_Read_ReceiveEnableAck
+                0x8000575a        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x8000575a                HAL_USART_Read_ReceiveEnableAck
  .text.HAL_USART_Read_TransmitEnableAck
-                0x800056ca        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x800056ca                HAL_USART_Read_TransmitEnableAck
+                0x80005764        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x80005764                HAL_USART_Read_TransmitEnableAck
  .text.HAL_USART_Init
-                0x800056d4      0x198 ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x800056d4                HAL_USART_Init
+                0x8000576e      0x198 ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x8000576e                HAL_USART_Init
  .text.HAL_USART_TXC_ReadFlag
-                0x8000586c        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x8000586c                HAL_USART_TXC_ReadFlag
+                0x80005906        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x80005906                HAL_USART_TXC_ReadFlag
  .text.HAL_USART_Transmit
-                0x80005876       0x7a ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x80005876                HAL_USART_Transmit
+                0x80005910       0x7a ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x80005910                HAL_USART_Transmit
  .text.HAL_USART_Print
-                0x800058f0       0x34 ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x800058f0                HAL_USART_Print
+                0x8000598a       0x34 ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x8000598a                HAL_USART_Print
  .text.HAL_USART_RXNE_ReadFlag
-                0x80005924        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x80005924                HAL_USART_RXNE_ReadFlag
+                0x800059be        0xa ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x800059be                HAL_USART_RXNE_ReadFlag
  .text.HAL_WDT_MspInit
-                0x8000592e        0xa ./framework/hal/peripherals/Source/mik32_hal_wdt.o
-                0x8000592e                HAL_WDT_MspInit
+                0x800059c8        0xa ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+                0x800059c8                HAL_WDT_MspInit
  .text.HAL_WDT_MillisInClock
-                0x80005938       0x70 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
-                0x80005938                HAL_WDT_MillisInClock
+                0x800059d2       0x70 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+                0x800059d2                HAL_WDT_MillisInClock
  .text.HAL_WDT_Start
-                0x800059a8       0x34 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
-                0x800059a8                HAL_WDT_Start
+                0x80005a42       0x34 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+                0x80005a42                HAL_WDT_Start
  .text.HAL_WDT_Stop
-                0x800059dc       0x36 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
-                0x800059dc                HAL_WDT_Stop
+                0x80005a76       0x36 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+                0x80005a76                HAL_WDT_Stop
  .text.HAL_WDT_Init
-                0x80005a12       0x62 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
-                0x80005a12                HAL_WDT_Init
+                0x80005aac       0x62 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+                0x80005aac                HAL_WDT_Init
  .text.HAL_Time_SCR1TIM_Init
-                0x80005a74       0x62 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
-                0x80005a74                HAL_Time_SCR1TIM_Init
+                0x80005b0e       0x62 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+                0x80005b0e                HAL_Time_SCR1TIM_Init
  .text.HAL_Time_SCR1TIM_Micros
-                0x80005ad6       0x3e ./framework/hal/core/Source/mik32_hal_scr1_timer.o
-                0x80005ad6                HAL_Time_SCR1TIM_Micros
+                0x80005b70       0x3e ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+                0x80005b70                HAL_Time_SCR1TIM_Micros
  .text.HAL_Time_SCR1TIM_Millis
-                0x80005b14       0x3a ./framework/hal/core/Source/mik32_hal_scr1_timer.o
-                0x80005b14                HAL_Time_SCR1TIM_Millis
+                0x80005bae       0x3a ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+                0x80005bae                HAL_Time_SCR1TIM_Millis
  .text.HAL_Time_SCR1TIM_DelayUs
-                0x80005b4e       0x24 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
-                0x80005b4e                HAL_Time_SCR1TIM_DelayUs
+                0x80005be8       0x24 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+                0x80005be8                HAL_Time_SCR1TIM_DelayUs
  .text.HAL_Time_SCR1TIM_DelayMs
-                0x80005b72       0x24 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
-                0x80005b72                HAL_Time_SCR1TIM_DelayMs
+                0x80005c0c       0x24 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+                0x80005c0c                HAL_Time_SCR1TIM_DelayMs
  .text.__udivdi3
-                0x80005b96      0x36e /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_udivdi3.o)
-                0x80005b96                __udivdi3
- .text.atol     0x80005f04        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-atol.o)
-                0x80005f04                atol
+                0x80005c30      0x36e /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_udivdi3.o)
+                0x80005c30                __udivdi3
+ .text.atol     0x80005f9e        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-atol.o)
+                0x80005f9e                atol
  .text._strtol_l.isra.0
-                0x80005f0a      0x134 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtol.o)
+                0x80005fa4      0x134 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtol.o)
  .text._strtol_r
-                0x8000603e        0x4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtol.o)
-                0x8000603e                _strtol_r
- .text.strtol   0x80006042        0xe /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtol.o)
-                0x80006042                strtol
- .text.sprintf  0x80006050       0x44 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sprintf.o)
-                0x80006050                sprintf
-                0x80006050                siprintf
+                0x800060d8        0x4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtol.o)
+                0x800060d8                _strtol_r
+ .text.strtol   0x800060dc        0xe /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtol.o)
+                0x800060dc                strtol
+ .text.sprintf  0x800060ea       0x44 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sprintf.o)
+                0x800060ea                sprintf
+                0x800060ea                siprintf
  .text._vsnprintf_r
-                0x80006094       0x5a /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-vsnprintf.o)
-                0x80006094                _vsnprintf_r
-                0x80006094                _vsniprintf_r
+                0x8000612e       0x5a /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-vsnprintf.o)
+                0x8000612e                _vsnprintf_r
+                0x8000612e                _vsniprintf_r
  .text.vsnprintf
-                0x800060ee       0x10 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-vsnprintf.o)
-                0x800060ee                vsnprintf
-                0x800060ee                vsniprintf
- .text.strcat   0x800060fe       0x1c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strcat.o)
-                0x800060fe                strcat
- .text.strchr   0x8000611a       0x20 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strchr.o)
-                0x8000611a                strchr
- .text.strncpy  0x8000613a       0x24 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strncpy.o)
-                0x8000613a                strncpy
- .text.strstr   0x8000615e       0x36 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strstr.o)
-                0x8000615e                strstr
+                0x80006188       0x10 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-vsnprintf.o)
+                0x80006188                vsnprintf
+                0x80006188                vsniprintf
+ .text.strcat   0x80006198       0x1c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strcat.o)
+                0x80006198                strcat
+ .text.strchr   0x800061b4       0x20 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strchr.o)
+                0x800061b4                strchr
+ .text.strncpy  0x800061d4       0x24 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strncpy.o)
+                0x800061d4                strncpy
+ .text.strstr   0x800061f8       0x36 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strstr.o)
+                0x800061f8                strstr
  .text.gmtime_r
-                0x80006194      0x19c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-gmtime_r.o)
-                0x80006194                gmtime_r
+                0x8000622e      0x19c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-gmtime_r.o)
+                0x8000622e                gmtime_r
  .text.validate_structure
-                0x80006330      0x19e /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
- .text.mktime   0x800064ce      0x366 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
-                0x800064ce                mktime
+                0x800063ca      0x19e /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
+ .text.mktime   0x80006568      0x366 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
+                0x80006568                mktime
  .text.__tzcalc_limits
-                0x80006834      0x178 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzcalc_limits.o)
-                0x80006834                __tzcalc_limits
+                0x800068ce      0x178 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzcalc_limits.o)
+                0x800068ce                __tzcalc_limits
  .text.__tz_lock
-                0x800069ac        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzlock.o)
-                0x800069ac                __tz_lock
+                0x80006a46        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzlock.o)
+                0x80006a46                __tz_lock
  .text.__tz_unlock
-                0x800069b2        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzlock.o)
-                0x800069b2                __tz_unlock
+                0x80006a4c        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzlock.o)
+                0x80006a4c                __tz_unlock
  .text._tzset_unlocked
-                0x800069b8        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzset.o)
-                0x800069b8                _tzset_unlocked
+                0x80006a52        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzset.o)
+                0x80006a52                _tzset_unlocked
  .text._tzset_unlocked_r
-                0x800069be      0x502 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzset_r.o)
-                0x800069be                _tzset_unlocked_r
- .text.__errno  0x80006ec0        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-errno.o)
-                0x80006ec0                __errno
+                0x80006a58      0x502 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzset_r.o)
+                0x80006a58                _tzset_unlocked_r
+ .text.__errno  0x80006f5a        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-errno.o)
+                0x80006f5a                __errno
  .text.__retarget_lock_acquire
-                0x80006ec6        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
-                0x80006ec6                __retarget_lock_acquire
+                0x80006f60        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
+                0x80006f60                __retarget_lock_acquire
  .text.__retarget_lock_acquire_recursive
-                0x80006ec8        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
-                0x80006ec8                __retarget_lock_acquire_recursive
+                0x80006f62        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
+                0x80006f62                __retarget_lock_acquire_recursive
  .text.__retarget_lock_release
-                0x80006eca        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
-                0x80006eca                __retarget_lock_release
+                0x80006f64        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
+                0x80006f64                __retarget_lock_release
  .text.__retarget_lock_release_recursive
-                0x80006ecc        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
-                0x80006ecc                __retarget_lock_release_recursive
- .text.strlen   0x80006ece       0x12 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strlen.o)
-                0x80006ece                strlen
- .text.strcpy   0x80006ee0       0x12 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strcpy.o)
-                0x80006ee0                strcpy
- .text.div      0x80006ef2       0x10 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-div.o)
-                0x80006ef2                div
+                0x80006f66        0x2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-lock.o)
+                0x80006f66                __retarget_lock_release_recursive
+ .text.strlen   0x80006f68       0x12 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strlen.o)
+                0x80006f68                strlen
+ .text.strcpy   0x80006f7a       0x12 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strcpy.o)
+                0x80006f7a                strcpy
+ .text.div      0x80006f8c       0x10 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-div.o)
+                0x80006f8c                div
  .text._findenv_r
-                0x80006f02       0x96 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-getenv_r.o)
-                0x80006f02                _findenv_r
+                0x80006f9c       0x96 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-getenv_r.o)
+                0x80006f9c                _findenv_r
  .text._getenv_r
-                0x80006f98       0x10 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-getenv_r.o)
-                0x80006f98                _getenv_r
- .text.free     0x80006fa8        0xa /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-malloc.o)
-                0x80006fa8                free
+                0x80007032       0x10 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-getenv_r.o)
+                0x80007032                _getenv_r
+ .text.free     0x80007042        0xa /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-malloc.o)
+                0x80007042                free
  .text.sbrk_aligned
-                0x80006fb2       0x56 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mallocr.o)
+                0x8000704c       0x56 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mallocr.o)
  .text._malloc_r
-                0x80007008      0x11c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mallocr.o)
-                0x80007008                _malloc_r
+                0x800070a2      0x11c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mallocr.o)
+                0x800070a2                _malloc_r
  .text.__malloc_lock
-                0x80007124        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mlock.o)
-                0x80007124                __malloc_lock
+                0x800071be        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mlock.o)
+                0x800071be                __malloc_lock
  .text.__malloc_unlock
-                0x8000712c        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mlock.o)
-                0x8000712c                __malloc_unlock
+                0x800071c6        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mlock.o)
+                0x800071c6                __malloc_unlock
  .text._strtoul_l.isra.0
-                0x80007134      0x10c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtoul.o)
+                0x800071ce      0x10c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtoul.o)
  .text._strtoul_r
-                0x80007240        0x4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtoul.o)
-                0x80007240                _strtoul_r
- .text.strtoul  0x80007244        0xe /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtoul.o)
-                0x80007244                strtoul
+                0x800072da        0x4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtoul.o)
+                0x800072da                _strtoul_r
+ .text.strtoul  0x800072de        0xe /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strtoul.o)
+                0x800072de                strtoul
  .text.__ssputs_r
-                0x80007252       0xee /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfprintf.o)
-                0x80007252                __ssputs_r
+                0x800072ec       0xee /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfprintf.o)
+                0x800072ec                __ssputs_r
  .text._svfprintf_r
-                0x80007340      0x26c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfprintf.o)
-                0x80007340                _svfprintf_r
-                0x80007340                _svfiprintf_r
+                0x800073da      0x26c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfprintf.o)
+                0x800073da                _svfprintf_r
+                0x800073da                _svfiprintf_r
  .text._printf_common
-                0x800075ac      0x112 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
-                0x800075ac                _printf_common
+                0x80007646      0x112 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
+                0x80007646                _printf_common
  .text._printf_i
-                0x800076be      0x268 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
-                0x800076be                _printf_i
- .text.sscanf   0x80007926       0x50 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sscanf.o)
-                0x80007926                sscanf
-                0x80007926                siscanf
+                0x80007758      0x268 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
+                0x80007758                _printf_i
+ .text.sscanf   0x800079c0       0x50 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sscanf.o)
+                0x800079c0                sscanf
+                0x800079c0                siscanf
  .text.__seofread
-                0x80007976        0x4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-stdio.o)
-                0x80007976                __seofread
- .text.memchr   0x8000797a       0x1a /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-memchr.o)
-                0x8000797a                memchr
- .text.strncmp  0x80007994       0x2c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strncmp.o)
-                0x80007994                strncmp
+                0x80007a10        0x4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-stdio.o)
+                0x80007a10                __seofread
+ .text.memchr   0x80007a14       0x1a /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-memchr.o)
+                0x80007a14                memchr
+ .text.strncmp  0x80007a2e       0x2c /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-strncmp.o)
+                0x80007a2e                strncmp
  .text.__gettzinfo
-                0x800079c0        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-gettzinfo.o)
-                0x800079c0                __gettzinfo
- .text._sbrk_r  0x800079c6       0x28 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sbrkr.o)
-                0x800079c6                _sbrk_r
+                0x80007a5a        0x6 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-gettzinfo.o)
+                0x80007a5a                __gettzinfo
+ .text._sbrk_r  0x80007a60       0x28 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sbrkr.o)
+                0x80007a60                _sbrk_r
  .text.__env_lock
-                0x800079ee        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-envlock.o)
-                0x800079ee                __env_lock
+                0x80007a88        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-envlock.o)
+                0x80007a88                __env_lock
  .text.__env_unlock
-                0x800079f6        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-envlock.o)
-                0x800079f6                __env_unlock
- .text._free_r  0x800079fe       0xa2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-freer.o)
-                0x800079fe                _free_r
+                0x80007a90        0x8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-envlock.o)
+                0x80007a90                __env_unlock
+ .text._free_r  0x80007a98       0xa2 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-freer.o)
+                0x80007a98                _free_r
  .text._realloc_r
-                0x80007aa0       0x72 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-reallocr.o)
-                0x80007aa0                _realloc_r
+                0x80007b3a       0x72 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-reallocr.o)
+                0x80007b3a                _realloc_r
  .text._sungetc_r
-                0x80007b12       0x92 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
-                0x80007b12                _sungetc_r
+                0x80007bac       0x92 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
+                0x80007bac                _sungetc_r
  .text.__ssrefill_r
-                0x80007ba4       0x48 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
-                0x80007ba4                __ssrefill_r
+                0x80007c3e       0x48 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
+                0x80007c3e                __ssrefill_r
  .text.__ssvfscanf_r
-                0x80007bec      0x354 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
-                0x80007bec                __ssvfscanf_r
-                0x80007bec                __ssvfiscanf_r
+                0x80007c86      0x354 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
+                0x80007c86                __ssvfscanf_r
+                0x80007c86                __ssvfiscanf_r
  .text._scanf_chars
-                0x80007f40       0xe8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfscanf_i.o)
-                0x80007f40                _scanf_chars
+                0x80007fda       0xe8 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfscanf_i.o)
+                0x80007fda                _scanf_chars
  .text._scanf_i
-                0x80008028      0x250 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfscanf_i.o)
-                0x80008028                _scanf_i
- .text.__sccl   0x80008278       0xa4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sccl.o)
-                0x80008278                __sccl
+                0x800080c2      0x250 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfscanf_i.o)
+                0x800080c2                _scanf_i
+ .text.__sccl   0x80008312       0xa4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-sccl.o)
+                0x80008312                __sccl
  .text.__submore
-                0x8000831c       0x88 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-ungetc.o)
-                0x8000831c                __submore
+                0x800083b6       0x88 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-ungetc.o)
+                0x800083b6                __submore
  .text._malloc_usable_size_r
-                0x800083a4       0x14 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-msizer.o)
-                0x800083a4                _malloc_usable_size_r
+                0x8000843e       0x14 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-msizer.o)
+                0x8000843e                _malloc_usable_size_r
  .text.__divdi3
-                0x800083b8      0x3ba /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_divdi3.o)
-                0x800083b8                __divdi3
+                0x80008452      0x3ba /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_divdi3.o)
+                0x80008452                __divdi3
  .text.__moddi3
-                0x80008772      0x3ee /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_moddi3.o)
-                0x80008772                __moddi3
- .text._sbrk    0x80008b60       0x46 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libgloss_nano.a(riscv_libgloss_a-sys_sbrk.o)
-                0x80008b60                _sbrk
+                0x8000880c      0x3ee /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_moddi3.o)
+                0x8000880c                __moddi3
+ .text._sbrk    0x80008bfa       0x46 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libgloss_nano.a(riscv_libgloss_a-sys_sbrk.o)
+                0x80008bfa                _sbrk
  *(.gnu.linkonce.t.*)
  *(.rodata)
- *fill*         0x80008ba6        0x2 
- .rodata        0x80008ba8       0x54 ./src/bk1088.o
- .rodata        0x80008bfc     0x2658 ./src/fonts.o
-                0x80008bfc                Font16x28
-                0x800091ac                Font16x26
-                0x8000a4f8                Font11x18
- .rodata        0x8000b254       0xb0 ./src/main.o
+ .rodata        0x80008c40       0x54 ./src/bk1088.o
+ .rodata        0x80008c94     0x2658 ./src/fonts.o
+                0x80008c94                Font16x28
+                0x80009244                Font16x26
+                0x8000a590                Font11x18
+ .rodata        0x8000b2ec       0xb4 ./src/main.o
  *(.rodata.*)
  .rodata.str1.4
-                0x8000b304      0xbe2 ./src/bk1088.o
+                0x8000b3a0      0xbae ./src/bk1088.o
                                 0x318 (size before relaxing)
  .rodata.str1.4
-                0x8000bee6        0x0 ./src/func.o
+                0x8000bf4e        0x0 ./src/func.o
                                  0x40 (size before relaxing)
  .rodata.str1.4
-                0x8000bee6        0x0 ./src/main.o
-                                0x791 (size before relaxing)
+                0x8000bf4e        0x0 ./src/main.o
+                                0x761 (size before relaxing)
  .rodata.str1.4
-                0x8000bee6        0x0 ./src/mpr121.o
+                0x8000bf4e        0x0 ./src/mpr121.o
                                  0x19 (size before relaxing)
  .rodata.str1.4
-                0x8000bee6        0x0 ./src/st7789.o
+                0x8000bf4e        0x0 ./src/st7789.o
                                  0x1f (size before relaxing)
- *fill*         0x8000bee6        0x2 
+ *fill*         0x8000bf4e        0x2 
  .rodata.__clz_tab
-                0x8000bee8      0x100 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_clz.o)
-                0x8000bee8                __clz_tab
+                0x8000bf50      0x100 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/libgcc.a(_clz.o)
+                0x8000bf50                __clz_tab
  .rodata._ctype_
-                0x8000bfe8      0x101 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-ctype_.o)
-                0x8000bfe8                _ctype_
- *fill*         0x8000c0e9        0x3 
+                0x8000c050      0x101 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-ctype_.o)
+                0x8000c050                _ctype_
+ *fill*         0x8000c151        0x3 
  .rodata._DAYS_BEFORE_MONTH
-                0x8000c0ec       0x30 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
+                0x8000c154       0x30 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
  .rodata.DAYS_IN_MONTH
-                0x8000c11c       0x30 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
+                0x8000c184       0x30 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-mktime.o)
  .rodata._tzset_unlocked_r.str1.4
-                0x8000c14c        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzset_r.o)
+                0x8000c1b4        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzset_r.o)
                                  0x6b (size before relaxing)
  .rodata.str1.4
-                0x8000c14c        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzvars.o)
+                0x8000c1b4        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-tzvars.o)
                                   0x4 (size before relaxing)
  .rodata._svfprintf_r.str1.4
-                0x8000c14c        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfprintf.o)
+                0x8000c1b4        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfprintf.o)
                                  0x13 (size before relaxing)
  .rodata._printf_i.str1.4
-                0x8000c14c        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
+                0x8000c1b4        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
                                  0x25 (size before relaxing)
  .rodata._printf_i
-                0x8000c14c       0x58 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
+                0x8000c1b4       0x58 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfprintf_i.o)
  .rodata.__month_lengths
-                0x8000c1a4       0x60 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-month_lengths.o)
-                0x8000c1a4                __month_lengths
+                0x8000c20c       0x60 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-month_lengths.o)
+                0x8000c20c                __month_lengths
  .rodata.__ssvfscanf_r.str1.4
-                0x8000c204        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
+                0x8000c26c        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
                                   0x4 (size before relaxing)
  .rodata.__ssvfscanf_r
-                0x8000c204       0x84 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
+                0x8000c26c       0x84 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-svfscanf.o)
  .rodata._scanf_i.str1.4
-                0x8000c288        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfscanf_i.o)
+                0x8000c2f0        0x0 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-nano-vfscanf_i.o)
                                  0x1e (size before relaxing)
  *(.gnu.linkonce.r.*)
-                0x8000c288                        . = ALIGN (0x4)
+                0x8000c2f0                        . = ALIGN (0x4)
                 [!provide]                        PROVIDE (__TEXT_END__ = .)
 
-.tdata          0x02000174        0x0 load address 0x8000c288
+.tdata          0x02000174        0x0 load address 0x8000c2f0
                 [!provide]                        PROVIDE (_tls_data = .)
                 [!provide]                        PROVIDE (_tdata_start = .)
  *(.tdata .tdata.*)
@@ -4426,16 +4425,16 @@ END GROUP
                 0x02000174                        . = ALIGN (0x4)
                 [!provide]                        PROVIDE (_tdata_end = .)
 
-.tbss           0x02000174        0x0 load address 0x8000c288
+.tbss           0x02000174        0x0 load address 0x8000c2f0
                 [!provide]                        PROVIDE (_tbss_start = .)
  *(.tbss .tbss.*)
  *(.gnu.linkonce.tb.*)
                 0x02000174                        . = ALIGN (0x4)
                 [!provide]                        PROVIDE (_tbss_end = .)
-                0x8000c288                        __TDATA_IMAGE_START__ = LOADADDR (.tdata)
-                0x8000c288                        __TDATA_IMAGE_END__ = (LOADADDR (.tdata) + SIZEOF (.tdata))
+                0x8000c2f0                        __TDATA_IMAGE_START__ = LOADADDR (.tdata)
+                0x8000c2f0                        __TDATA_IMAGE_END__ = (LOADADDR (.tdata) + SIZEOF (.tdata))
 
-.data           0x02000178       0xd0 load address 0x8000c288
+.data           0x02000178       0xd0 load address 0x8000c2f0
                 0x02000178                        PROVIDE (__DATA_START__ = .)
  *(.data .data.*)
  .data          0x02000178        0xc ./src/bk1088.o
@@ -4453,7 +4452,7 @@ END GROUP
                 0x02000248                        . = ALIGN (0x4)
                 [!provide]                        PROVIDE (__DATA_END__ = .)
 
-.sdata          0x02000248       0x50 load address 0x8000c358
+.sdata          0x02000248       0x50 load address 0x8000c3c0
                 0x02000248                        PROVIDE (__SDATA_START__ = .)
  *(.sdata .sdata.* .sdata2.* .gnu.linkonce.s.*)
  .sdata         0x02000248        0xa ./src/bk1088.o
@@ -4493,7 +4492,7 @@ END GROUP
                 0x02000294        0x4 /home/alarm/Downloads/XPACK/xpack-riscv-none-elf-gcc-15.2.0-1/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/libg_nano.a(libc_a-environ.o)
                 0x02000294                environ
 
-.srodata        0x02000298       0x1f load address 0x8000c3a8
+.srodata        0x02000298       0x1f load address 0x8000c410
                 [!provide]                        PROVIDE (__SRODATA_START__ = .)
  *(.srodata.cst16)
  *(.srodata.cst8)
@@ -4507,10 +4506,10 @@ END GROUP
  .srodata       0x020002b0        0x4 ./src/func.o
                 0x020002b0                speed
  .srodata       0x020002b4        0x3 ./framework/hal/peripherals/Source/mik32_hal_usart.o
-                0x8000c288                        __DATA_IMAGE_START__ = LOADADDR (.data)
-                0x8000c3c7                        __DATA_IMAGE_END__ = (LOADADDR (.srodata) + SIZEOF (.srodata))
+                0x8000c2f0                        __DATA_IMAGE_START__ = LOADADDR (.data)
+                0x8000c42f                        __DATA_IMAGE_END__ = (LOADADDR (.srodata) + SIZEOF (.srodata))
 
-.rela.dyn       0x020002b8        0x0 load address 0x8000c3c7
+.rela.dyn       0x020002b8        0x0 load address 0x8000c42f
  .rela.text     0x020002b8        0x0 ./src/bk1088.o
  .rela.trap_text
                 0x020002b8        0x0 ./src/bk1088.o
@@ -4519,7 +4518,7 @@ END GROUP
  .rela.text.__ssvfscanf_r
                 0x020002b8        0x0 ./src/bk1088.o
 
-.sbss           0x020002b8       0xe0 load address 0x8000c3c8
+.sbss           0x020002b8       0xe0 load address 0x8000c430
                 0x020002b8                        PROVIDE (__SBSS_START__ = .)
  *(.sbss .sbss.*)
  .sbss          0x020002b8       0x2a ./src/bk1088.o
@@ -4614,7 +4613,7 @@ END GROUP
                 0x02000398                        . = ALIGN (0x4)
                 [!provide]                        PROVIDE (__SBSS_END__ = .)
 
-.bss            0x02000398      0x7b4 load address 0x8000c3c8
+.bss            0x02000398      0x7b4 load address 0x8000c430
                 [!provide]                        PROVIDE (__BSS_START__ = .)
  *(.bss .bss.*)
  .bss           0x02000398      0x594 ./src/func.o
@@ -4667,26 +4666,26 @@ END GROUP
  *(.eh_frame .eh_frame.*)
 OUTPUT(radioAmur.elf elf32-littleriscv)
 
-.debug_info     0x00000000    0x163e6
+.debug_info     0x00000000    0x1635d
  .debug_info    0x00000000     0x1a98 ./src/bk1088.o
  .debug_info    0x00001a98      0x19c ./src/fonts.o
- .debug_info    0x00001c34     0x27a5 ./src/func.o
- .debug_info    0x000043d9     0x5beb ./src/main.o
- .debug_info    0x00009fc4      0xf8f ./src/mpr121.o
- .debug_info    0x0000af53     0x2aff ./src/st7789.o
- .debug_info    0x0000da52       0x23 ./framework/shared/runtime/crt0.o
- .debug_info    0x0000da75      0xa39 ./framework/hal/peripherals/Source/mik32_hal_dma.o
- .debug_info    0x0000e4ae      0x91c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
- .debug_info    0x0000edca      0xbb0 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
- .debug_info    0x0000f97a     0x2111 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
- .debug_info    0x00011a8b      0x22b ./framework/hal/peripherals/Source/mik32_hal_irq.o
- .debug_info    0x00011cb6      0x800 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
- .debug_info    0x000124b6      0xbe0 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
- .debug_info    0x00013096      0xc79 ./framework/hal/peripherals/Source/mik32_hal_spi.o
- .debug_info    0x00013d0f      0x938 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
- .debug_info    0x00014647     0x11ca ./framework/hal/peripherals/Source/mik32_hal_usart.o
- .debug_info    0x00015811      0x822 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
- .debug_info    0x00016033      0x3b3 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+ .debug_info    0x00001c34     0x27ab ./src/func.o
+ .debug_info    0x000043df     0x5b5c ./src/main.o
+ .debug_info    0x00009f3b      0xf8f ./src/mpr121.o
+ .debug_info    0x0000aeca     0x2aff ./src/st7789.o
+ .debug_info    0x0000d9c9       0x23 ./framework/shared/runtime/crt0.o
+ .debug_info    0x0000d9ec      0xa39 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+ .debug_info    0x0000e425      0x91c ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+ .debug_info    0x0000ed41      0xbb0 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+ .debug_info    0x0000f8f1     0x2111 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+ .debug_info    0x00011a02      0x22b ./framework/hal/peripherals/Source/mik32_hal_irq.o
+ .debug_info    0x00011c2d      0x800 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+ .debug_info    0x0001242d      0xbe0 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+ .debug_info    0x0001300d      0xc79 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+ .debug_info    0x00013c86      0x938 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+ .debug_info    0x000145be     0x11ca ./framework/hal/peripherals/Source/mik32_hal_usart.o
+ .debug_info    0x00015788      0x822 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+ .debug_info    0x00015faa      0x3b3 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
 
 .debug_abbrev   0x00000000     0x35e0
  .debug_abbrev  0x00000000      0x488 ./src/bk1088.o
@@ -4710,39 +4709,39 @@ OUTPUT(radioAmur.elf elf32-littleriscv)
  .debug_abbrev  0x00003444      0x19c ./framework/hal/core/Source/mik32_hal_scr1_timer.o
 
 .debug_loclists
-                0x00000000     0x7f7c
+                0x00000000     0x7f49
  .debug_loclists
                 0x00000000      0x802 ./src/bk1088.o
  .debug_loclists
                 0x00000802      0x47f ./src/func.o
  .debug_loclists
-                0x00000c81      0xbab ./src/main.o
+                0x00000c81      0xb78 ./src/main.o
  .debug_loclists
-                0x0000182c      0x204 ./src/mpr121.o
+                0x000017f9      0x204 ./src/mpr121.o
  .debug_loclists
-                0x00001a30     0x1c00 ./src/st7789.o
+                0x000019fd     0x1c00 ./src/st7789.o
  .debug_loclists
-                0x00003630      0x2ef ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x000035fd      0x2ef ./framework/hal/peripherals/Source/mik32_hal_dma.o
  .debug_loclists
-                0x0000391f      0x536 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x000038ec      0x536 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
  .debug_loclists
-                0x00003e55      0x3a7 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x00003e22      0x3a7 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
  .debug_loclists
-                0x000041fc     0x154f ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x000041c9     0x154f ./framework/hal/peripherals/Source/mik32_hal_i2c.o
  .debug_loclists
-                0x0000574b      0x5c4 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x00005718      0x5c4 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
  .debug_loclists
-                0x00005d0f      0xee3 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x00005cdc      0xee3 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
  .debug_loclists
-                0x00006bf2      0x3b6 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x00006bbf      0x3b6 ./framework/hal/peripherals/Source/mik32_hal_spi.o
  .debug_loclists
-                0x00006fa8      0x4c3 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x00006f75      0x4c3 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
  .debug_loclists
-                0x0000746b      0x78b ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x00007438      0x78b ./framework/hal/peripherals/Source/mik32_hal_usart.o
  .debug_loclists
-                0x00007bf6      0x2fd ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+                0x00007bc3      0x2fd ./framework/hal/peripherals/Source/mik32_hal_wdt.o
  .debug_loclists
-                0x00007ef3       0x89 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+                0x00007ec0       0x89 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
 
 .debug_aranges  0x00000000      0xb98
  .debug_aranges
@@ -4785,45 +4784,45 @@ OUTPUT(radioAmur.elf elf32-littleriscv)
                 0x00000b58       0x40 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
 
 .debug_rnglists
-                0x00000000      0xbbf
+                0x00000000      0xb9e
  .debug_rnglists
                 0x00000000      0x11c ./src/bk1088.o
  .debug_rnglists
                 0x0000011c       0xaf ./src/func.o
  .debug_rnglists
-                0x000001cb      0x178 ./src/main.o
+                0x000001cb      0x157 ./src/main.o
  .debug_rnglists
-                0x00000343       0x42 ./src/mpr121.o
+                0x00000322       0x42 ./src/mpr121.o
  .debug_rnglists
-                0x00000385      0x17f ./src/st7789.o
+                0x00000364      0x17f ./src/st7789.o
  .debug_rnglists
-                0x00000504       0x1b ./framework/shared/runtime/crt0.o
+                0x000004e3       0x1b ./framework/shared/runtime/crt0.o
  .debug_rnglists
-                0x0000051f       0x7a ./framework/hal/peripherals/Source/mik32_hal_dma.o
+                0x000004fe       0x7a ./framework/hal/peripherals/Source/mik32_hal_dma.o
  .debug_rnglists
-                0x00000599       0xbe ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+                0x00000578       0xbe ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
  .debug_rnglists
-                0x00000657       0x4b ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+                0x00000636       0x4b ./framework/hal/peripherals/Source/mik32_hal_gpio.o
  .debug_rnglists
-                0x000006a2      0x177 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+                0x00000681      0x177 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
  .debug_rnglists
-                0x00000819       0x3d ./framework/hal/peripherals/Source/mik32_hal_irq.o
+                0x000007f8       0x3d ./framework/hal/peripherals/Source/mik32_hal_irq.o
  .debug_rnglists
-                0x00000856       0x99 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+                0x00000835       0x99 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
  .debug_rnglists
-                0x000008ef       0x73 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+                0x000008ce       0x73 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
  .debug_rnglists
-                0x00000962       0x82 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+                0x00000941       0x82 ./framework/hal/peripherals/Source/mik32_hal_spi.o
  .debug_rnglists
-                0x000009e4       0x69 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+                0x000009c3       0x69 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
  .debug_rnglists
-                0x00000a4d       0xfe ./framework/hal/peripherals/Source/mik32_hal_usart.o
+                0x00000a2c       0xfe ./framework/hal/peripherals/Source/mik32_hal_usart.o
  .debug_rnglists
-                0x00000b4b       0x49 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+                0x00000b2a       0x49 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
  .debug_rnglists
-                0x00000b94       0x2b ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+                0x00000b73       0x2b ./framework/hal/core/Source/mik32_hal_scr1_timer.o
 
-.debug_macro    0x00000000     0x8957
+.debug_macro    0x00000000     0x8958
  .debug_macro   0x00000000      0x4b8 ./src/bk1088.o
  .debug_macro   0x000004b8      0x85c ./src/bk1088.o
  .debug_macro   0x00000d14       0x22 ./src/bk1088.o
@@ -4913,99 +4912,99 @@ OUTPUT(radioAmur.elf elf32-littleriscv)
  .debug_macro   0x00005274      0x1a2 ./src/bk1088.o
  .debug_macro   0x00005416       0x16 ./src/bk1088.o
  .debug_macro   0x0000542c       0x4c ./src/bk1088.o
- .debug_macro   0x00005478       0xe3 ./src/bk1088.o
- .debug_macro   0x0000555b      0x124 ./src/bk1088.o
- .debug_macro   0x0000567f       0x6d ./src/fonts.o
- .debug_macro   0x000056ec       0x8e ./src/fonts.o
- .debug_macro   0x0000577a       0x51 ./src/fonts.o
- .debug_macro   0x000057cb      0x1df ./src/fonts.o
- .debug_macro   0x000059aa      0x4a9 ./src/func.o
- .debug_macro   0x00005e53      0x4d4 ./src/main.o
- .debug_macro   0x00006327      0x12a ./src/main.o
- .debug_macro   0x00006451      0x18f ./src/main.o
- .debug_macro   0x000065e0      0x3da ./src/main.o
- .debug_macro   0x000069ba      0x4b8 ./src/mpr121.o
- .debug_macro   0x00006e72      0x3d4 ./src/mpr121.o
- .debug_macro   0x00007246      0x4c7 ./src/st7789.o
- .debug_macro   0x0000770d       0x6e ./src/st7789.o
- .debug_macro   0x0000777b       0x10 ./src/st7789.o
- .debug_macro   0x0000778b      0x141 ./framework/hal/peripherals/Source/mik32_hal_dma.o
- .debug_macro   0x000078cc      0x119 ./framework/hal/peripherals/Source/mik32_hal_dma.o
- .debug_macro   0x000079e5       0xe2 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
- .debug_macro   0x00007ac7      0x11f ./framework/hal/peripherals/Source/mik32_hal_gpio.o
- .debug_macro   0x00007be6      0x159 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
- .debug_macro   0x00007d3f       0xf1 ./framework/hal/peripherals/Source/mik32_hal_irq.o
- .debug_macro   0x00007e30       0x40 ./framework/hal/peripherals/Source/mik32_hal_irq.o
- .debug_macro   0x00007e70       0xf5 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
- .debug_macro   0x00007f65      0x137 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
- .debug_macro   0x0000809c      0x140 ./framework/hal/peripherals/Source/mik32_hal_spi.o
- .debug_macro   0x000081dc      0x190 ./framework/hal/peripherals/Source/mik32_hal_spi.o
- .debug_macro   0x0000836c      0x116 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
- .debug_macro   0x00008482       0xac ./framework/hal/peripherals/Source/mik32_hal_tsens.o
- .debug_macro   0x0000852e      0x1cc ./framework/hal/peripherals/Source/mik32_hal_usart.o
- .debug_macro   0x000086fa       0x10 ./framework/hal/peripherals/Source/mik32_hal_usart.o
- .debug_macro   0x0000870a      0x11f ./framework/hal/peripherals/Source/mik32_hal_wdt.o
- .debug_macro   0x00008829      0x12e ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+ .debug_macro   0x00005478       0xe4 ./src/bk1088.o
+ .debug_macro   0x0000555c      0x124 ./src/bk1088.o
+ .debug_macro   0x00005680       0x6d ./src/fonts.o
+ .debug_macro   0x000056ed       0x8e ./src/fonts.o
+ .debug_macro   0x0000577b       0x51 ./src/fonts.o
+ .debug_macro   0x000057cc      0x1df ./src/fonts.o
+ .debug_macro   0x000059ab      0x4a9 ./src/func.o
+ .debug_macro   0x00005e54      0x4d4 ./src/main.o
+ .debug_macro   0x00006328      0x12a ./src/main.o
+ .debug_macro   0x00006452      0x18f ./src/main.o
+ .debug_macro   0x000065e1      0x3da ./src/main.o
+ .debug_macro   0x000069bb      0x4b8 ./src/mpr121.o
+ .debug_macro   0x00006e73      0x3d4 ./src/mpr121.o
+ .debug_macro   0x00007247      0x4c7 ./src/st7789.o
+ .debug_macro   0x0000770e       0x6e ./src/st7789.o
+ .debug_macro   0x0000777c       0x10 ./src/st7789.o
+ .debug_macro   0x0000778c      0x141 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+ .debug_macro   0x000078cd      0x119 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+ .debug_macro   0x000079e6       0xe2 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+ .debug_macro   0x00007ac8      0x11f ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+ .debug_macro   0x00007be7      0x159 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+ .debug_macro   0x00007d40       0xf1 ./framework/hal/peripherals/Source/mik32_hal_irq.o
+ .debug_macro   0x00007e31       0x40 ./framework/hal/peripherals/Source/mik32_hal_irq.o
+ .debug_macro   0x00007e71       0xf5 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+ .debug_macro   0x00007f66      0x137 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+ .debug_macro   0x0000809d      0x140 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+ .debug_macro   0x000081dd      0x190 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+ .debug_macro   0x0000836d      0x116 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+ .debug_macro   0x00008483       0xac ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+ .debug_macro   0x0000852f      0x1cc ./framework/hal/peripherals/Source/mik32_hal_usart.o
+ .debug_macro   0x000086fb       0x10 ./framework/hal/peripherals/Source/mik32_hal_usart.o
+ .debug_macro   0x0000870b      0x11f ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+ .debug_macro   0x0000882a      0x12e ./framework/hal/core/Source/mik32_hal_scr1_timer.o
 
-.debug_line     0x00000000    0x123ba
+.debug_line     0x00000000    0x12599
  .debug_line    0x00000000     0x1f88 ./src/bk1088.o
  .debug_line    0x00001f88       0x7c ./src/fonts.o
  .debug_line    0x00002004      0xe4c ./src/func.o
- .debug_line    0x00002e50     0x3e72 ./src/main.o
- .debug_line    0x00006cc2      0x9bc ./src/mpr121.o
- .debug_line    0x0000767e     0x2049 ./src/st7789.o
- .debug_line    0x000096c7      0x116 ./framework/shared/runtime/crt0.o
- .debug_line    0x000097dd      0x82f ./framework/hal/peripherals/Source/mik32_hal_dma.o
- .debug_line    0x0000a00c      0x8be ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
- .debug_line    0x0000a8ca      0x6df ./framework/hal/peripherals/Source/mik32_hal_gpio.o
- .debug_line    0x0000afa9     0x2b43 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
- .debug_line    0x0000daec      0x264 ./framework/hal/peripherals/Source/mik32_hal_irq.o
- .debug_line    0x0000dd50      0x983 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
- .debug_line    0x0000e6d3      0xa5a ./framework/hal/peripherals/Source/mik32_hal_rtc.o
- .debug_line    0x0000f12d      0xc5f ./framework/hal/peripherals/Source/mik32_hal_spi.o
- .debug_line    0x0000fd8c      0x894 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
- .debug_line    0x00010620     0x14c0 ./framework/hal/peripherals/Source/mik32_hal_usart.o
- .debug_line    0x00011ae0      0x576 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
- .debug_line    0x00012056      0x364 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+ .debug_line    0x00002e50     0x4051 ./src/main.o
+ .debug_line    0x00006ea1      0x9bc ./src/mpr121.o
+ .debug_line    0x0000785d     0x2049 ./src/st7789.o
+ .debug_line    0x000098a6      0x116 ./framework/shared/runtime/crt0.o
+ .debug_line    0x000099bc      0x82f ./framework/hal/peripherals/Source/mik32_hal_dma.o
+ .debug_line    0x0000a1eb      0x8be ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+ .debug_line    0x0000aaa9      0x6df ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+ .debug_line    0x0000b188     0x2b43 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+ .debug_line    0x0000dccb      0x264 ./framework/hal/peripherals/Source/mik32_hal_irq.o
+ .debug_line    0x0000df2f      0x983 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+ .debug_line    0x0000e8b2      0xa5a ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+ .debug_line    0x0000f30c      0xc5f ./framework/hal/peripherals/Source/mik32_hal_spi.o
+ .debug_line    0x0000ff6b      0x894 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+ .debug_line    0x000107ff     0x14c0 ./framework/hal/peripherals/Source/mik32_hal_usart.o
+ .debug_line    0x00011cbf      0x576 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+ .debug_line    0x00012235      0x364 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
 
-.debug_str      0x00000000    0x21877
- .debug_str     0x00000000    0x21877 ./src/bk1088.o
+.debug_str      0x00000000    0x21882
+ .debug_str     0x00000000    0x21882 ./src/bk1088.o
                               0x1c3a6 (size before relaxing)
- .debug_str     0x00021877        0x0 ./src/fonts.o
+ .debug_str     0x00021882        0x0 ./src/fonts.o
                                0x3ab6 (size before relaxing)
- .debug_str     0x00021877        0x0 ./src/func.o
-                              0x1d3b7 (size before relaxing)
- .debug_str     0x00021877        0x0 ./src/main.o
-                              0x20357 (size before relaxing)
- .debug_str     0x00021877        0x0 ./src/mpr121.o
+ .debug_str     0x00021882        0x0 ./src/func.o
+                              0x1d3bf (size before relaxing)
+ .debug_str     0x00021882        0x0 ./src/main.o
+                              0x20367 (size before relaxing)
+ .debug_str     0x00021882        0x0 ./src/mpr121.o
                               0x1cccd (size before relaxing)
- .debug_str     0x00021877        0x0 ./src/st7789.o
+ .debug_str     0x00021882        0x0 ./src/st7789.o
                               0x1cc4e (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/shared/runtime/crt0.o
+ .debug_str     0x00021882        0x0 ./framework/shared/runtime/crt0.o
                                  0x66 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_dma.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_dma.o
                                0xb81b (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_eeprom.o
                                0x8802 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_gpio.o
                                0xb297 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_i2c.o
                                0xd2ea (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_irq.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_irq.o
                                0x8856 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_pcc.o
                                0x9fc2 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_rtc.o
                                0xa964 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_spi.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_spi.o
                                0xb718 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_tsens.o
                                0xb726 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_usart.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_usart.o
                                0xe228 (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
+ .debug_str     0x00021882        0x0 ./framework/hal/peripherals/Source/mik32_hal_wdt.o
                                0xa45e (size before relaxing)
- .debug_str     0x00021877        0x0 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
+ .debug_str     0x00021882        0x0 ./framework/hal/core/Source/mik32_hal_scr1_timer.o
                                0xa95a (size before relaxing)
 
 .debug_line_str
