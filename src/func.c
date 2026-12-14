@@ -35,7 +35,8 @@ uint8_t rx_pointer = 0;
 
 RTC_HandleTypeDef hrtc;
 
-uint32_t epoch = 1796981888;//1796830399;//1796804299;//1796745499;//1796633379;//1796312899;
+uint32_t epoch = 1797235399;
+//1797073599;//1796984099;//1796830399;//1796804299;//1796745499;//1796633379;//1796312899;
 //1796056999;//1795863299;//1795772699;//1795527199;//1795194099;//1795161899;
 //1795020004;//1794933399;//1794826799;//1794762099;//1794565399;//1794504699;
 //1794482499;//1794316099;//1794151199;//1793956750;//1793893899;//1793886799;
@@ -45,6 +46,7 @@ uint32_t epoch = 1796981888;//1796830399;//1796804299;//1796745499;//1796633379;
 //1786473599;//1786224488;//1786046799;//1786006580;//1785937399;//1785868388;//1785756099;//1785687199;
 uint8_t tZone = 2;
 volatile uint32_t seconda = 0;
+volatile uint32_t lseconda = 0;
 
 
 I2C_HandleTypeDef hi2c = {0};
@@ -130,59 +132,30 @@ uint32_t dword, ret = 0;
 //------------------------------------------------------------------------------
 uint32_t get_varta()
 {
-#ifdef SET_SYS_TMR
-	return HAL_Time_SCR1TIM_Millis();
-#else
-	return HAL_Time_TIM16_Millis();
-#endif
+	return varta;//HAL_Time_SCR1TIM_Millis();
 }
+//
 void set_varta(uint32_t val)
 {
 	varta = val;
 }
-uint32_t HAL_Micros()
-{
-#ifdef SET_SYS_TMR
-	return HAL_Time_SCR1TIM_Micros();
-#else
-	return HAL_Time_TIM16_Micros();
-#endif
-}
-uint32_t HAL_Millis()
-{
-#ifdef SET_SYS_TMR
-	return HAL_Time_SCR1TIM_Millis();
-#else
-	return HAL_Time_TIM16_Millis();
-#endif
-}
-void HAL_DelayUs(uint32_t time_us)
-{
-#ifdef SET_SYS_TMR
-	HAL_Time_SCR1TIM_DelayUs(time_us);
-#else
-	HAL_Time_TIM16_DelayUs(time_us);
-#endif
-}
+//
 void HAL_DelayMs(uint32_t time_ms)
 {
-#ifdef SET_SYS_TMR
-	HAL_Time_SCR1TIM_DelayMs(time_ms);
-#else
-	HAL_Time_TIM16_DelayMs(time_ms);
-#endif
+	uint32_t ms = get_varta() + time_ms;
+	while (1) {
+		if (get_varta() >= ms) break;
+	}
 }
 //
 uint32_t get_tmr(uint32_t t)
 {
-	return (HAL_Millis() + t);
+	return (get_varta() + t);
 }
 int check_tmr(uint32_t t)
 {
-	return ((HAL_Millis() >= t) ? 1 : 0);
-	//if (btn_active && ((uint32_t)(Get_Millis() - btn_start_ms) >= 250U)) {}
+	return ((get_varta() >= t) ? 1 : 0);
 }
-//
 uint32_t get_tmr_sec(uint32_t t)
 {
 	return (seconda + t);

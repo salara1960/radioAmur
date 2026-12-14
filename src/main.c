@@ -28,15 +28,14 @@ const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
 
 void DMA_CH1_Init(DMA_InitTypeDef *hdma);
 
-#ifdef SET_CLOCK_32K
+#ifdef SET_TIMER32
 	TIMER32_HandleTypeDef htimer32_1;
-	TIMER32_CHANNEL_HandleTypeDef htimer32_channel0;
 #endif
 #ifdef SET_EEPROM_DATA
 	eeprom_t eeprom_data = {0};
 #endif
 
-bool key_enable = true;//false;
+bool key_enable = true;
 int8_t enc_acc = 0;     // Накопительный счётчик импульсов (-4 .. +4)
 volatile uint32_t btn_press_time  = 0;
 volatile uint8_t  btn_is_pressed  = 0;
@@ -78,11 +77,11 @@ volatile uint8_t  btn_is_pressed  = 0;
 	uint32_t tmr_ctrl = 0;
 	int8_t who = none_play;
 	uint16_t kc = 0;
-	uint32_t volume_time = 0;
+	uint32_t porog_time = 0;
 #endif
 
 const int8_t max_item = 3;
-int8_t item = -1;
+int8_t item = menuNone;
 const char *all_item[] = {"Freq", "Step", "Exit"};
 
 
@@ -90,6 +89,28 @@ const char *all_item[] = {"Freq", "Step", "Exit"};
 
 
 //------------------------------------------------------------------------------
+#ifdef SET_TIMER32
+	void Timer32_1_Init(void)
+	{
+
+		htimer32_1.Instance = TIMER32_1;
+
+		// При 32 МГц: 32000 тактов = 1 мс
+		htimer32_1.Top = 32000 - 1;//-> 1 ms
+		htimer32_1.State = TIMER32_STATE_DISABLE;
+
+		// Настройка тактирования и предделителя
+		htimer32_1.Clock.Source = TIMER32_SOURCE_PRESCALER;
+		htimer32_1.Clock.Prescaler = 0; // Делитель 1
+
+		// Прямой счет и начальная маска прерываний
+		htimer32_1.CountMode = TIMER32_COUNTMODE_FORWARD;
+		htimer32_1.InterruptMask = 0;
+
+		HAL_Timer32_Init(&htimer32_1);
+	}
+#endif
+//-----------------------------------------------------------------------------
 void SystemClock_Config(void)
 {
     PCC_InitTypeDef PCC_OscInit = {0};
@@ -188,16 +209,16 @@ const char *keyName(uint16_t kc)
 		case 0x36:// '6' -> next track
 			return "next track";
 		case 0x2a:// '*'
-			if (keyPlayStop)
+			if (dev_mode != SD_MODE)
 				return "mode mp3";
 			else
 				return "mode radio";
 		break;
 		case 0x23:// '#' -> stop/play
 			if (keyPlayStop)
-				return "stop";
-			else
 				return "play";
+			else
+				return "stop";
 		break;
 		case 0x37://volume--
 			return "volume--";
@@ -370,33 +391,6 @@ HAL_StatusTypeDef ret = HAL_OK;
     return ret;
 }
 //------------------------------------------------------------------------------
-#ifdef SET_CLOCK_32K
-HAL_StatusTypeDef Timer32_1_Init(void)//make PWM mode - 32768 Hz for BK1088 | D3 PORT0.0
-{
-HAL_StatusTypeDef ret = HAL_OK;
-
-    htimer32_1.Instance = TIMER32_1;
-    htimer32_1.Top = 977;// - for 32753,3265 //976;// - for 32786,8852 Hz
-    htimer32_1.State = TIMER32_STATE_DISABLE;
-    htimer32_1.Clock.Source = TIMER32_SOURCE_PRESCALER;
-    htimer32_1.Clock.Prescaler = 0;
-    htimer32_1.InterruptMask = 0;
-    htimer32_1.CountMode = TIMER32_COUNTMODE_FORWARD;
-    if ((ret = HAL_Timer32_Init(&htimer32_1) != HAL_OK)) return ret;
-
-    htimer32_channel0.TimerInstance = htimer32_1.Instance;
-    htimer32_channel0.ChannelIndex = TIMER32_CHANNEL_0;// output pin D3 PORT0.0
-    htimer32_channel0.PWM_Invert = TIMER32_CHANNEL_NON_INVERTED_PWM;
-    htimer32_channel0.Mode = TIMER32_CHANNEL_MODE_PWM;
-    htimer32_channel0.CaptureEdge = TIMER32_CHANNEL_CAPTUREEDGE_RISING;
-    htimer32_channel0.OCR = htimer32_1.Top >> 1;//делаем меандр !!!
-    htimer32_channel0.Noise = TIMER32_CHANNEL_FILTER_OFF;
-    if ((ret = HAL_Timer32_Channel_Init(&htimer32_channel0) != HAL_OK)) return ret;
-
-    return ret;
-}
-#endif
-//------------------------------------------------------------------------------
 void DMA_CH1_Init(DMA_InitTypeDef *hdma)
 {
     hdma_ch1.dma = hdma;
@@ -451,7 +445,7 @@ HAL_StatusTypeDef SPI_InitPort(void)
     spi.Init.ThresholdTX = SPI_THRESHOLD_DEFAULT;
 
     /* Настройки для ведущего */
-    spi.Init.BaudRateDiv = SPI_BAUDRATE_DIV8; //_DIV4 - 8MHz
+    spi.Init.BaudRateDiv = SPI_BAUDRATE_DIV4; //_DIV4 - 8MHz
     spi.Init.Decoder = SPI_DECODER_NONE;
     spi.Init.ManualCS = SPI_MANUALCS_ON;
     spi.Init.ChipSelect = SPI_CS_NONE;
@@ -698,6 +692,42 @@ void prnEdata()
 //
 #endif
 //------------------------------------------------------------------------------
+#ifdef SET_SYS_TMR
+//
+static inline uint64_t SCR1_GetTime64(void)
+{
+uint32_t hi, lo;
+
+	do {
+        hi = SCR1_TIMER->MTIMEH;
+        lo = SCR1_TIMER->MTIME;
+    } while (hi != SCR1_TIMER->MTIMEH);
+
+    return ((uint64_t)hi << 32) | lo;
+}
+//
+// Вспомогательная функция безопасной записи 64-битного порога MTIMECMP
+static inline void SCR1_SetCompare64(uint64_t cmp)
+{
+    // Сначала ставим максимум в старшее слово, чтобы избежать ложного срабатывания при обновлении
+    SCR1_TIMER->MTIMECMPH = 0xFFFFFFFF;
+    SCR1_TIMER->MTIMECMP  = (uint32_t)(cmp & 0xFFFFFFFF);
+    SCR1_TIMER->MTIMECMPH = (uint32_t)(cmp >> 32);
+}
+//
+void SCR1_Timer_1ms_Init(void)
+{
+    HAL_SCR1_Timer_Init(HAL_SCR1_TIMER_CLKSRC_INTERNAL, 0);//HAL_SCR1_TIMER_CLK_HCLK, 0); // Тактирование от HCLK (32 МГц), делитель 1
+
+    // Устанавливаем первое срабатывание через 1 мс от текущего значения счетчика
+    uint64_t now = SCR1_GetTime64();
+    SCR1_SetCompare64(now + TIMER_TICK_1MS);
+
+    // Разрешаем прерывание машинного таймера (бит MTIE в регистре mie)
+    set_csr(mie, MIE_MTIE);
+    HAL_IRQ_EnableInterrupts();
+}
+#endif
 //------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 int main()
@@ -708,9 +738,7 @@ int main()
 
     GPIO_Init();
 #ifdef SET_SYS_TMR
-    HAL_Time_SCR1TIM_Init();
-#else
-    HAL_Time_TIM16_Init(TIMER16_0);
+    SCR1_Timer_1ms_Init();//HAL_Time_SCR1TIM_Init();
 #endif
 
     dma = DMA_Init();
@@ -727,6 +755,10 @@ int main()
 	#endif
 #endif
 
+#ifdef SET_TIMER32
+    Timer32_1_Init();
+#endif
+
     USART_Init(0);
     uint32_t lmask = HAL_EPIC_UART_0_MASK;
 #ifdef SET_AIR
@@ -736,6 +768,13 @@ int main()
 #ifdef SET_ENCODER_HARD
     lmask |= HAL_EPIC_TIMER16_1_MASK;
 #endif
+#ifdef SET_TIMER32
+    lmask |= HAL_EPIC_TIMER32_1_MASK;
+    HAL_Timer32_Value_Clear(&htimer32_1);
+    HAL_Timer32_InterruptMask_Set(&htimer32_1, TIMER32_INT_OVERFLOW_M);
+    HAL_Timer32_Start(&htimer32_1);
+#endif
+
     HAL_EPIC_MaskLevelSet(lmask);
 #if defined(SET_IRQ_RDS) || defined(SET_ENCODER) || defined(SET_MPR121)
     HAL_EPIC_MaskEdgeSet(HAL_EPIC_GPIO_IRQ_MASK);
@@ -765,19 +804,6 @@ int main()
 
     LastTime = HAL_RTC_GetTime(&hrtc);
 
-#ifdef SET_CLOCK_32K
-    HAL_DelayMs(500);
-    HAL_StatusTypeDef rt = Timer32_1_Init();
-    if (rt == HAL_OK) {
-    	HAL_DelayMs(50);
-    	HAL_Timer32_Channel_Enable(&htimer32_channel0);
-    	HAL_Timer32_Value_Clear(&htimer32_1);
-    	HAL_Timer32_Start(&htimer32_1);
-    } else {
-    	Report(1, "Error while Init+Start Timer32 in PWM mode (err:%d)\n", rt);
-    }
-    HAL_DelayMs(500);
-#endif
 
     char stz[32] = {0};
     Report(0, "\n");
@@ -791,9 +817,8 @@ int main()
 #ifdef SET_BK1088
     Report(0, "\n\tRadio chip BK1088 present on software I2C port");
 #endif
-#ifdef SET_CLOCK_32K
-    if (rt == HAL_OK)
-    	Report(0, "\n\tStart Timer32_1 in PWM mode OK (freq 32768Hz, pin D3 port0.0)");
+#ifdef SET_TIMER32
+    Report(0, "\n\tStart Timer32_1 OK (period 1 ms)");
 #endif
 #ifdef SET_EEPROM_DATA
     Report(0, "\n\tUse EEPROM page #%u (%u bytes) for starting data", edata_page, sizeof(eeprom_t));
@@ -860,8 +885,13 @@ int main()
     }*/
 
 #ifdef SET_CTRL_MP3
-    tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    HAL_DelayMs(500);
+    startPlayStop(START_STOP_PULSE);
     keyPlayStop = false;
+    HAL_DelayMs(START_STOP_PULSE);
+    stopPulse(who);
+    tmr_ctrl = 0;
+    HAL_DelayMs(500);
     //
     uint16_t tmp_freq = freq;
     char str_freq[32] = {0};
@@ -869,7 +899,6 @@ int main()
     uint16_t menuX = 0;
     char str_menu[23] = {0};
     bool set_enter = false;
-    //Report(1, "MP3 module stop!\n");
 #endif
 
 
@@ -931,6 +960,22 @@ int main()
 
     while (1) {
 
+//#ifndef SET_INT_SEC
+    	if (!rstFlag) {
+    		CurrentTime = HAL_RTC_GetTime(&hrtc);
+    		if (CurrentTime.Seconds != LastTime.Seconds) {
+    			seconda++;
+    			LastTime = CurrentTime;
+    			HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
+    			int dln = itTime(screen);
+    			uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
+    			ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
+    			if (dev_mode != SD_MODE) putEvt(rssiEvt, 0, &que);
+    		}
+    	}
+//#endif
+
+
 #ifdef SET_AIR
     	if (tmr_air) {
     		if (check_tmr(tmr_air)) {
@@ -944,6 +989,17 @@ int main()
     		evt = getEvt(&que, &param);
 
     		switch (evt) {
+    			/*case secEvt:
+#ifdef SET_INT_SEC
+    				if (!rstFlag) {
+    					HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
+    					int dln = itTime(screen);
+    					uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
+    					ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
+    					if (dev_mode != SD_MODE) putEvt(rssiEvt, 0, &que);
+    				}
+#endif
+    			break;*/
     			case air_rstEvt:
 #ifdef SET_AIR
     				sprintf(stz, "AT+RESET\r\n");
@@ -994,23 +1050,27 @@ int main()
     				}
 #ifdef SET_CTRL_MP3
     				else if (strstr(buf, "play")) {
-    					if (!keyPlayStop) {
+    					//if (!keyPlayStop) {
     						Report(1, "%s mp3\n", buf);
     						tmr_ctrl = startPlayStop(START_STOP_PULSE);
     						keyPlayStop = true;
-    						strcpy(tps, "Play...");
-    						mkLineCenter(tps, fFont->width);
-    						ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-    					}
+    						if (dev_mode == SD_MODE) {
+    							strcpy(tps, "Play...");
+    							mkLineCenter(tps, fFont->width);
+    							ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    						}
+    					//}
     				} else if (strstr(buf, "stop")) {
-    					if (keyPlayStop) {
+    					//if (keyPlayStop) {
     						Report(1, "%s mp3\n", buf);
     						tmr_ctrl = startPlayStop(START_STOP_PULSE);
     						keyPlayStop = false;
-    						strcpy(tps, "Pause...");
-    						mkLineCenter(tps, fFont->width);
-    						ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-    					}
+    						if (dev_mode == SD_MODE) {
+    							strcpy(tps, "Pause...");
+    							mkLineCenter(tps, fFont->width);
+    							ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
+    						}
+    					//}
     				}
 #endif
     				else if (strstr(buf, "mp3")) {
@@ -1122,7 +1182,7 @@ int main()
     						if (fr != freq){
     							if (BK1088_SetFrequencyFM(fr, false)) {
     								Report(1, "Set freq:%u.%u\n", fr / 10, fr % 10);
-    								yes = true;//putEvt(rfrEvt, 0, &que);
+    								yes = true;
     							}
     						}
     						if (vo != volume) {
@@ -1239,12 +1299,7 @@ int main()
     				strcpy(tps, "Restarting...");
     				mkLineCenter(tps, fFont->width);
     				ST7789_WriteString(0, getY(last_line >> 1, fFont->height), tps, *tFont, RED, WHITE);
-/*#ifdef SET_CTRL_MP3
-    				startPlayStop(START_STOP_PULSE);
-    				keyPlayStop = false;
-    				HAL_DelayMs(500);
-    				stopPulse(stop_play);
-#endif*/
+
     				softReset();
     			break;
     			case rdsEvt:
@@ -1291,28 +1346,21 @@ int main()
     					Report(1, "Error switch to MP3 mode\n");
     				} else {
     					dev_mode = SD_MODE;
-    					save_freq = freq;
+    					save_freq = freq;//save station
 #ifdef SET_CTRL_MP3
     					if (!keyPlayStop) {
     						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);//play
     						keyPlayStop = true;
     					}
 #endif
-    					strcpy(tps, "Play...");
-    					mkLineCenter(tps, fFont->width);
-    					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
     					Report(1, "Switch to MP3 mode OK '%s'\n", keyPlayStop ? "play" : "stop");
     					//
-    					clrLines(last_line - 4, last_line - 2, tFont->height, WHITE);//ipsOn(0);
-    					sprintf(tps, "%s", bandName(0, dev_mode));
-    					mkLineCenter(tps, fFont->width);
-    					ST7789_WriteString(0, getY(2, fFont->height), tps, *tFont, RED, WHITE);
+    					clrLines(last_line - 4, last_line - 2, tFont->height, WHITE);
     					strcpy(tps, "Play...");
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
     					//
     					putEvt(rfrEvt, 1, &que);
-    					//
     				}
     			break;
     			case rfEvt://return to radio mode (FM/AM)
@@ -1326,12 +1374,10 @@ int main()
     						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);//stop
     						keyPlayStop = false;
     					}
-    					Report(1, "Switch to RADIO mode OK '%s'\n", keyPlayStop ? "play" : "stop");
 #endif
-    					//strcpy(tps, "Pause...");
-    					//mkLineCenter(tps, fFont->width);
-    					//ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-    					freq = save_freq;
+    					Report(1, "Switch to RADIO mode OK '%s'\n", keyPlayStop ? "play" : "stop");
+    					//
+    					freq = save_freq;//restore station
     					if (BK1088_SetFrequencyFM(freq, false)) putEvt(rfrEvt, 0, &que);
     				}
     			break;
@@ -1396,8 +1442,11 @@ int main()
     							case idxStar://0x2a // '*'
     								switch (item) {
     									case menuNone:
-    										if (dev_mode == FM_MODE) putEvt(mp3Evt, 0, &que);
-    															else putEvt(rfEvt, 0, &que);
+    										if (dev_mode == FM_MODE) {
+    											putEvt(mp3Evt, 0, &que);
+    										} else {
+    											putEvt(rfEvt, 0, &que);
+    										}
     									break;
     									case menuFreq:
     										if (dev_mode == FM_MODE) {
@@ -1405,13 +1454,17 @@ int main()
     											uk_freq = strchr(str_freq, ':');
     											if (uk_freq) {
     												uk_freq++;
-    												tmp_freq = atol(uk_freq);
-    												if ((tmp_freq <= max_freq) && (tmp_freq >= min_freq)) {
-    													if (BK1088_SetFrequencyFM(tmp_freq, false)) {
-    														Report(1, "Set freq:%u.%u\n", tmp_freq / 10, tmp_freq % 10);
-    														putEvt(rfrEvt, 0, &que);
-    														putEvt(mdoneEvt, 0, &que);
+    												if (strlen(uk_freq) > 2) {
+    													tmp_freq = atol(uk_freq);
+    													if ((tmp_freq <= max_freq) && (tmp_freq >= min_freq)) {
+    														if (BK1088_SetFrequencyFM(tmp_freq, false)) {
+    															Report(1, "Set freq:%u.%u\n", tmp_freq / 10, tmp_freq % 10);
+    															putEvt(rfrEvt, 0, &que);
+    															putEvt(mdoneEvt, 0, &que);
+    														}
     													}
+    												} else {
+    													putEvt(mdoneEvt, 0, &que);
     												}
     											}
     										}
@@ -1430,10 +1483,8 @@ int main()
     							break;
     							case idxResh://0x23:// '#' -> stop/play
     								if (dev_mode == SD_MODE) {
-    									//if (!tmr_ctrl) {
-    										tmr_ctrl = startPlayStop(START_STOP_PULSE);
-    										if (keyPlayStop) keyPlayStop = false; else keyPlayStop = true;
-    									//}
+    									if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    									if (keyPlayStop) keyPlayStop = false; else keyPlayStop = true;
     									if (keyPlayStop) {
     										strcpy(tps, "Play...");
     									} else {
@@ -1462,13 +1513,14 @@ int main()
     								}
     							break;
     							case idx0://0x30:
+    								if (!porog_time) porog_time = get_tmr(0);
     								if (dev_mode == FM_MODE) {
     									if (set_enter) {
     										switch (item) {
     											case menuFreq:
     												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
     												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
-    												break;
+    											break;
     										}
     									} else {//mute
     										if (on_mute) on_mute = false; else on_mute = true;
@@ -1563,12 +1615,11 @@ int main()
     							break;
     							case idx7://0x37:
     								if (item == menuNone) {
-    									if (!volume_time) volume_time = get_tmr(0);
+    									if (!porog_time) porog_time = get_tmr(0);
     									if (volume) {
     										volume--;
     										if (dev_mode != SD_MODE) putEvt(volEvt, 0, &que);
     									}
-    									//if (!tmr_ctrl) tmr_ctrl = PlayPrev(VOLUME_PULSE);
     								} else {
     									if (dev_mode == FM_MODE) {
     										switch (item) {
@@ -1594,12 +1645,11 @@ int main()
     							break;
     							case idx9://0x39:
     								if (item == menuNone) {
-    									if (!volume_time) volume_time = get_tmr(0);
+    									if (!porog_time) porog_time = get_tmr(0);
     									if (volume < 31) {
     										volume++;
     										if (dev_mode != SD_MODE) putEvt(volEvt, 0, &que);
     									}
-    									//if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
     								} else {
     									if (dev_mode == FM_MODE) {
     										switch (item) {
@@ -1616,7 +1666,7 @@ int main()
     						kbdCnt++;
     						sprintf(tps, "%c:%s", (char)kbdCode, keyName(kbdCode));
     						Report(1, "Count=%lu %s\n", kbdCnt, tps);
-    						if ((item == menuNone) && (dev_mode == SD_MODE)) {
+    						if ((item == menuNone)) {
     							if (enc_clr) {
     								enc_clr = false;
     								clrLine(last_line, tFont->height, BLACK);
@@ -1625,29 +1675,39 @@ int main()
     							ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
     						}
     					} else {//отпускание кнопки на клавиатуре
-    						if (dev_mode == SD_MODE) {
-    							if (volume_time) {
-    								uint32_t dur = get_tmr(0) - volume_time;
-    								if (dur >= VOLUME_MAX) {
+    						//
+    						if (porog_time) {
+    							uint32_t dur = get_tmr(0) - porog_time;
+    							if (dur >= POROG_MAX) {
+    								switch (kbdPress) {
+    								    case idx0:
+    								    	rstFlag = true;
+    								    	putEvt(rstEvt, 0, &que);
+    								    break;
+    								    case idx7:
+    								    	if (dev_mode == SD_MODE) {
+    								    		if (!tmr_ctrl) tmr_ctrl = PlayPrev(VOLUME_PULSE);
+    								    	}
+    								    break;
+    								    case idx9:
+    								    	if (dev_mode == SD_MODE) {
+    								    		if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
+    								    	}
+    								    break;
+    								}
+    							} else {
+    								if (dev_mode == SD_MODE) {
     									switch (kbdPress) {
-    										case idx7:
-    											if (!tmr_ctrl) tmr_ctrl = PlayPrev(VOLUME_PULSE);
-    										break;
-    										case idx9:
-    											if (!tmr_ctrl) tmr_ctrl = PlayNext(VOLUME_PULSE);
-    										break;
-    									}
-    								} else {
-    									switch (kbdPress) {
-    										case idx7:
-    										case idx9:
-    											putEvt(volEvt, 0, &que);
-    										break;
+											case idx7:
+											case idx9:
+												putEvt(volEvt, 0, &que);
+											break;
     									}
     								}
-    								volume_time = 0;
-    							}
+								}
+    							porog_time = 0;
     						}
+    						//
     					}
     				}
 #endif
@@ -1660,16 +1720,23 @@ int main()
     				ST7789_WriteString(x, getY(last_line, tFont->height), str_menu, *tFont, CYAN, BLACK);
     				str_freq[0] = '\0';
     				tmp_freq = 0;
+    				enc_clr = true;
     			break;
     			case menuEvt:
     				strcpy(str_menu, all_item[item]);
     				mkLineCenter(str_menu, tFont->width);
     				ST7789_WriteString(0, getY(last_line, tFont->height), str_menu, *tFont, BLACK, CYAN);
     			break;
+    			case rssiEvt:
+    				if (dev_mode != SD_MODE) {
+    					rssi = getRssi();
+    					if (rssi != last_rssi) putEvt(rfrEvt, 1, &que);
+    				}
+    			break;
         	}//switch(evt)
     		//
     	}
-    	//HAL_DelayMs(1);
+    	//
     	if (tmr_ctrl) {
     		if (check_tmr(tmr_ctrl)) {
     			tmr_ctrl = 0;
@@ -1678,22 +1745,6 @@ int main()
     	}
     	//--------------------------------------------------------------
     	/**/
-    	if (!rstFlag) {
-    		CurrentTime = HAL_RTC_GetTime(&hrtc);
-    		if (CurrentTime.Seconds != LastTime.Seconds) {
-    			seconda++;
-    			LastTime = CurrentTime;
-    			HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
-    			int dln = itTime(screen);
-    			uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
-    			ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
-    			rssi = getRssi();
-    			if (dev_mode != SD_MODE) {
-    				rssi = getRssi();
-    				if (rssi != last_rssi) putEvt(rfrEvt, 1, &que);
-    			}
-    		}
-    	}
     	//
     	//HAL_DelayMs(1);
     	//
@@ -1738,7 +1789,35 @@ int main()
 //------------------------------------------------------------------------------
 void trap_handler()
 {
-bool yes = false;
+	uint32_t mcause = read_csr(mcause);
+	// Обработка прерывания системного таймера SCR1_TIMER (код 7, старший бит 1 -> 0x80000007)
+	if (mcause == (0x80000000UL | 7)) {
+		varta++;
+		/*if (!(varta % 999)) {
+			seconda++;
+			//putEvt(secEvt, 0, &que);
+	    }*/
+		// Сдвигаем порог сравнения ровно на 1 мс вперед (без накопления ошибки!)
+		uint64_t next_cmp = (((uint64_t)SCR1_TIMER->MTIMECMPH << 32) | SCR1_TIMER->MTIMECMP) + TIMER_TICK_1MS;
+		SCR1_SetCompare64(next_cmp);
+	}
+
+	if (mcause == (0x80000000UL | 11)) {// Обработка всех остальных внешних прерываний от контроллера EPIC (код 11 -> 0x8000000B)
+
+	bool yes = false;
+#ifdef SET_TIMER32
+	if (EPIC_CHECK_TIMER32_1()) {
+        if (TIMER32_1->INT_FLAGS & TIMER32_INT_OVERFLOW_M) {
+            varta++;
+            if (!(varta % 999)) {
+            	seconda++;
+            	putEvt(secEvt, 0, &que);
+            }
+            TIMER32_1->INT_CLEAR = TIMER32_INT_OVERFLOW_M;
+        }
+        HAL_EPIC_Clear(HAL_EPIC_TIMER32_1_MASK);
+    }
+#endif
 #ifdef SET_ENCODER_HARD
 	if (EPIC_CHECK_TIMER16_1()) {
 		if (__HAL_TIMER16_GET_FLAG_IT(&htimer16_1, TIMER16_FLAG_UP)) {
@@ -1889,14 +1968,7 @@ bool yes = false;
 	}
 #endif
 
-#ifdef SET_SYS_TMR16
-	//else {
-		HAL_Time_TIM16_InterruptHandler();
-		varta++;
-	//}
-#endif
-
-	//HAL_EPIC_Clear(0xFFFFFFFF);
+	}
 }
 //------------------------------------------------------------------------------
 

@@ -42,7 +42,7 @@
 
 #define SET_DMA_LOG
 #define SET_SYS_TMR
-//#define SET_SYS_TMR16
+//#define SET_TIMER32
 //#define SET_AIR
 #define SET_IRQ_RDS
 #define SET_MPR121
@@ -67,6 +67,10 @@
 #define DISABLE_INTERRUPTS() __asm__ volatile("csrci mstatus, 8")
 #define ENABLE_INTERRUPTS()  __asm__ volatile("csrsi mstatus, 8")
 
+#define TIMER_TICK_1MS 32000ULL // 32 000 тактов при частоте 32 МГц = 1 мс
+#define get_seconda() (seconda)
+
+
 #ifdef SET_IRQ_RDS
 	#define RDS_PIN  GPIO_PIN_10
 	#define RDS_PORT GPIO_0
@@ -74,8 +78,8 @@
 
 #ifdef SET_CTRL_MP3
 	#define START_STOP_PULSE 300
-	#define VOLUME_PULSE 1600
-	#define VOLUME_MAX 1200
+	#define VOLUME_PULSE    1600
+	#define POROG_MAX       1200
 
 	#define EMPTY_PORT1  GPIO_1
 	#define EMPTY_PIN_5  GPIO_PIN_5 // PORT1.5
@@ -147,6 +151,10 @@
 	extern SCR1_TIMER_TypeDef hscr1_timer;
 #endif
 
+#if defined(SET_TIMER32) || defined(SET_SYS_TMR)
+	#define SET_INT_SEC
+#endif
+
 //------------------------------------------------------------------------------
 
 enum {
@@ -192,6 +200,7 @@ extern uint8_t rx_pointer;
 
 extern RTC_HandleTypeDef hrtc;
 extern volatile uint32_t seconda;
+extern volatile uint32_t lseconda;
 
 extern uint32_t epoch;
 extern uint8_t tZone;
@@ -261,6 +270,7 @@ enum {
 		volEvt,
 		menuEvt,
 		mdoneEvt,
+		rssiEvt,
 		errEvt,
 };
 enum {
@@ -328,6 +338,7 @@ uint32_t get_varta();
 void set_varta(uint32_t val);
 uint32_t get_tmr(uint32_t t);
 int check_tmr(uint32_t t);
+//uint32_t get_seconda();
 uint32_t get_tmr_sec(uint32_t t);
 int check_tmr_sec(uint32_t t);
 char *calcTime(const uint8_t all, char *st);
