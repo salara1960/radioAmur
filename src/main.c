@@ -209,10 +209,14 @@ const char *keyName(uint16_t kc)
 		case 0x36:// '6' -> next track
 			return "next track";
 		case 0x2a:// '*'
-			if (dev_mode != SD_MODE)
-				return "mode mp3";
-			else
-				return "mode radio";
+			switch (to_mode) {
+				case FM_MODE:
+					return "mode FM";
+				case SD_MODE:
+					return "mode MP3";
+				case AM_MODE:
+					return "mode AM";
+			}
 		break;
 		case 0x23:// '#' -> stop/play
 			if (keyPlayStop)
@@ -970,7 +974,7 @@ int main()
     			int dln = itTime(screen);
     			uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
     			ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
-    			if (dev_mode != SD_MODE) putEvt(rssiEvt, 0, &que);
+    			if (dev_mode == FM_MODE) putEvt(rssiEvt, 0, &que);
     		}
     	}
 //#endif
@@ -1019,7 +1023,25 @@ int main()
     					prnEdata();
     				} else
 #endif
-    				if (strstr(buf, "get")) {
+    				if ((uki = strstr(buf, "am="))) {//am=2:730.10
+    					uki += 3;
+    					if (strlen(uki) >= 5) {
+    						amspace = 1;
+    						uk = strchr(uki, '.');
+    						if (uk) {
+    							amspace = atol(uk + 1);
+    							*uk = '\0';
+    						}
+    						uk = strchr(uki, ':');
+    						if (uk) {
+    							amfreq = atol(uk + 1);
+    							*uk = '\0';
+    						}
+    						amband = atol(uki);
+    						to_mode = AM_MODE;
+    						putEvt(amEvt, 0, &que);
+    					}
+    				} else if (strstr(buf, "get")) {
     					putEvt(rfrEvt, 0, &que);
     				} else if (strstr(buf, "epoch")) {
     					if ((uki = strchr(buf, '='))) {
@@ -1074,8 +1096,10 @@ int main()
     				}
 #endif
     				else if (strstr(buf, "mp3")) {
+    					to_mode = SD_MODE;
     					putEvt(mp3Evt, 0, &que);
-    				} else if (strstr(buf, "radio")) {
+    				} else if (strstr(buf, "fm")) {
+    					to_mode = FM_MODE;
     					putEvt(rfEvt, 0, &que);
     				} else if ((uki = strstr(buf, "status"))) {
     					if (readStatus()) prnReg(STATUS2_REG);
@@ -1096,7 +1120,7 @@ int main()
     						}
     					}
     				} else if ((uki = strstr(buf, "freq="))) {
-    					if (dev_mode != SD_MODE) {
+    					if (dev_mode == FM_MODE) {
     						uki += 5;
     						uint16_t fr = atol(uki);
     						if (BK1088_SetFrequencyFM(fr, false)) {
@@ -1265,7 +1289,14 @@ int main()
     					freq = getFreq(&rssi);
     					getAnyData(&band, &space, &volume);
     					//
-    					sprintf(tps, "%u.%u MHz", freq / 10, freq % 10);
+    					switch (dev_mode) {
+    						case FM_MODE:
+    							sprintf(tps, "%u.%u MHz", freq / 10, freq % 10);
+    						break;
+    						case AM_MODE:
+    							sprintf(tps, "%u KHz", freq);
+    						break;
+    					}
     					mkLineCenter(tps, fFont->width);
     					ST7789_WriteString(0, getY(2, fFont->height), tps, *tFont, MAGENTA, WHITE);
     					//
@@ -1331,11 +1362,19 @@ int main()
     			break;
     			case prnEvt:
     				if (!param) {
-    					if (dev_mode == SD_MODE)
-    						Report(1, "[%lu] Current MODE:'SD_MODE'\n", get_varta());
-    					else
-    						Report(1, "[%lu] Current BAND[%u]:'%s', FREQ:%u.%u, RSSI:%udBuV, VOLUME:%u, SPACE[%u]:'%s'\n",
-    								  get_varta(), band, bandName(band, dev_mode), freq / 10, freq % 10, rssi, volume, space, spaceKHz(space));
+    					switch (dev_mode) {
+    						case SD_MODE:
+    							Report(1, "[%s] Current MODE:'SD_MODE'\n", typeName[dev_mode]);
+    						break;
+    						case FM_MODE:
+    							Report(1, "[%s] Current BAND[%u]:'%s', FREQ:%u.%u MHz, RSSI:%udBuV, VOLUME:%u, SPACE[%u]:'%s'\n",
+    								typeName[dev_mode], band, bandName(band, dev_mode), freq / 10, freq % 10, rssi, volume, space, spaceKHz(space));
+    						break;
+    						case AM_MODE:
+    							Report(1, "[%s] Current BAND[%u]:'%s', FREQ:%u KHz, RSSI:%udBuV, VOLUME:%u, SPACE[%u]:'%s'\n",
+    								typeName[dev_mode], band, bandName(band, dev_mode), freq, rssi, volume, space, spaceKHz(space));
+    						break;
+    					}
     				}
 #if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
     				if (!key_enable) key_enable = true;
@@ -1346,11 +1385,13 @@ int main()
     					Report(1, "Error switch to MP3 mode\n");
     				} else {
     					dev_mode = SD_MODE;
-    					save_freq = freq;//save station
+    					save_freq  = freq;
+    					save_space = space;
+    					save_band  = band;
 #ifdef SET_CTRL_MP3
     					if (!keyPlayStop) {
-    						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);//play
-    						keyPlayStop = true;
+    						tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    						keyPlayStop = true;//play
     					}
 #endif
     					Report(1, "Switch to MP3 mode OK '%s'\n", keyPlayStop ? "play" : "stop");
@@ -1367,19 +1408,58 @@ int main()
     				if (!BK1088E_SetFMMode()) {
     					Report(1, "Error switch to RADIO mode\n");
     				} else {
-    					dev_mode = FM_MODE;
-    					freq = save_freq;
 #ifdef SET_CTRL_MP3
-    					if (keyPlayStop) {
-    						if (!tmr_ctrl) tmr_ctrl = startPlayStop(START_STOP_PULSE);//stop
-    						keyPlayStop = false;
+    					if (dev_mode == SD_MODE) {
+    						tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    						keyPlayStop = false;//stop
     					}
 #endif
+    					dev_mode = FM_MODE;
+    					freq  = save_freq;
+    					space = save_space;
+    					band  = save_band;
+    					setBandStep(band, space, false);
     					Report(1, "Switch to RADIO mode OK '%s'\n", keyPlayStop ? "play" : "stop");
     					//
-    					freq = save_freq;//restore station
     					if (BK1088_SetFrequencyFM(freq, false)) putEvt(rfrEvt, 0, &que);
     				}
+    			break;
+    			case amEvt:
+    			{
+    				bool yes = true;
+    				if (dev_mode == SD_MODE) {
+    					if (!BK1088E_SwitchToRadio()) {
+    						Report(1, "Error switch to RADIO mode\n");
+    						yes = false;
+    					}
+    				}
+    				if (yes) {
+    					if (dev_mode == FM_MODE) {
+    						save_freq = freq;
+    						save_space = space;
+    						save_band = band;
+    					}
+#ifdef SET_CTRL_MP3
+    					if (dev_mode == SD_MODE) {
+    						tmr_ctrl = startPlayStop(START_STOP_PULSE);
+    						keyPlayStop = false;//stop
+    					}
+#endif
+    					dev_mode = AM_MODE;
+    					if (!BK1088E_SetAMMode(amband, amfreq, amspace, volume)) {
+    						Report(1, "Error switch to AM mode\n");
+    					} else {
+    						Report(1, "Switch to AM mode OK (freq=%u KHz)\n", amfreq);
+    						//
+    						clrLines(last_line - 6, last_line - 2, tFont->height, WHITE);
+    						sprintf(tps, "%u KHz", amfreq);
+    						mkLineCenter(tps, fFont->width);
+    						ST7789_WriteString(0, getY(2, fFont->height), tps, *tFont, MAGENTA, WHITE);
+
+    						putEvt(rfrEvt, 0, &que);
+    					}
+    				}
+    			}
     			break;
 #ifdef SET_ENCODER
     			case keyEvt:
@@ -1442,14 +1522,22 @@ int main()
     							case idxStar://0x2a // '*'
     								switch (item) {
     									case menuNone:
-    										if (dev_mode == FM_MODE) {
-    											putEvt(mp3Evt, 0, &que);
-    										} else {
-    											putEvt(rfEvt, 0, &que);
+    										to_mode++;
+											if (to_mode >= MAX_MODE) to_mode = 0;
+    										switch (to_mode) {
+    											case FM_MODE:
+    												putEvt(rfEvt, 0, &que);
+    											break;
+    											case SD_MODE:
+    												putEvt(mp3Evt, 0, &que);
+    											break;
+    											case AM_MODE:
+    												putEvt(amEvt, 0, &que);
+    											break;
     										}
     									break;
     									case menuFreq:
-    										if (dev_mode == FM_MODE) {
+    										if (dev_mode != SD_MODE) {
     											set_enter = false;
     											uk_freq = strchr(str_freq, ':');
     											if (uk_freq) {

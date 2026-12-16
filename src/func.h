@@ -271,6 +271,7 @@ enum {
 		menuEvt,
 		mdoneEvt,
 		rssiEvt,
+		amEvt,
 		errEvt,
 };
 enum {

@@ -8,17 +8,24 @@
 
 
 uint8_t dev_mode = FM_MODE;
+uint8_t to_mode = FM_MODE;
 
 uint8_t volume = 24, last_volume = 0;
 uint8_t band = 0;
+uint8_t save_band = 0;
 uint8_t space = 2;
+uint8_t save_space = 2;
 uint16_t freq = DEF_FREQ;
 uint16_t save_freq = DEF_FREQ;
+
+uint16_t amfreq = 730;//KHz
+uint8_t amband = 1;//01: MW 520~1710e3
+uint8_t amspace = 3;//10KHz
 uint8_t rssi = 0, last_rssi = 0;
 
 char errFunc[80] = {0};
 uint16_t min_freq = 640, max_freq = 1080;
-const char *typeName[] = {"FM", "AM", "MP3"};
+const char *typeName[] = {"FM", "MP3", "AM"};
 uint8_t rds_done = false;
 uint8_t rds_buf[8] = {0};
 
@@ -40,15 +47,35 @@ uint8_t readRDS(uint16_t *pack);
 //------------------------------------------------------------------------------
 const char *spaceKHz(uint8_t space)
 {
-	switch (space) {
-		case 0://10e3
-			return "10KHz";
-		case 1://50e3
-			return "50KHz";
-		case 2://100e3
-			return "100KHz";
-		case 3://200e3
-			return "200KHz";
+/*
+ AM:
+0: 1e3
+1: 5e3
+2: 9e3
+3: 10e3
+ */
+	if (dev_mode == FM_MODE) {
+		switch (space) {
+			case 0://10e3
+				return "10KHz";
+			case 1://50e3
+				return "50KHz";
+			case 2://100e3
+				return "100KHz";
+			case 3://200e3
+				return "200KHz";
+		}
+	} else if (dev_mode == AM_MODE) {
+		switch (space) {
+			case 0://1e3
+				return "1KHz";
+			case 1://5e3
+				return "5KHz";
+			case 2://9e3
+				return "9KHz";
+			case 3://10e3
+				return "10KHz";
+		}
 	}
 	return "???";
 }
@@ -59,25 +86,25 @@ const char *bandName(uint8_t band, uint8_t type)
 		case FM_MODE: //FM
 			switch (band) {
 				case 0://FULL 64~108e6
-					return "64-108MHz";
+					return "64-108M";
 				case 1://East Europe 64~76e6
-					return "64-76MHz";
+					return "64-76M";
 				case 2://Japan 76~91e6
-					return "76-91MHz";
+					return "76-91M";
 				case 3://Europe 87~108e6
-					return "87-108MHz";
+					return "87-108M";
 			}
 		break;
 		case AM_MODE://AM
 			switch (band) {
 				case 0://LW 153~279e3
-					return "153-279KHz";
+					return "153-279K";
 				case 1://MW 520~1710e3
-					return "520-1710KHz";
+					return "520-1710K";
 				case 2://SW 2.3~21.85e6
-					return "2.3-21.85MHz";
+					return "2.3-21.85M";
 				case 3://MW 522~1710e3
-					return "522-1720KHz";
+					return "522-1720K";
 			}
 		break;
 		case SD_MODE://mp3
@@ -648,6 +675,28 @@ uint8_t getBand(bool dbg)
 	return (uint8_t)register5.bit.BAND;
 }
 //------------------------------------------------------------------------------
+uint8_t setBandStep(uint8_t band, uint8_t step, bool dbg)
+{
+uint8_t ret = 0;
+
+	if ((band > 3) || (step > 3)) return ret;
+	if (dbg) {
+		Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
+				register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
+	}
+
+	register5.bit.BAND = band;
+	register5.bit.SPACE = step;
+	ret = BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word);
+	if (!ret) devError |= devRF;
+	if (dbg) {
+		Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
+				register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
+	}
+
+	return ret;
+}
+//------------------------------------------------------------------------------
 void getAnyData(uint8_t *band, uint8_t *space, uint8_t *volume)
 {
 	*band = register5.bit.BAND;
@@ -655,24 +704,88 @@ void getAnyData(uint8_t *band, uint8_t *space, uint8_t *volume)
 	*volume = register5.bit.VOLUME;
 }
 //------------------------------------------------------------------------------
+uint8_t getStepKHz(uint8_t step)
+{
+	if (dev_mode == FM_MODE) {
+		switch (step) {
+			case 0://10e3
+				return 10;
+			case 1://50e3
+				return 50;
+			case 2://100e3
+				return 100;
+			case 3://200e3
+				return 200;
+			}
+	} else if (dev_mode == AM_MODE) {
+		switch (step) {
+			case 0://1e3
+				return 1;
+			case 1://5e3
+				return 5;
+			case 2://9e3
+				return 9;
+			case 3://10e3
+				return 10;
+		}
+	}
+
+	return 0;
+}
+//------------------------------------------------------------------------------
+uint16_t convChanToFreq(uint16_t chan)
+{
+	switch (dev_mode) {
+		case FM_MODE:
+			return (chan + min_freq);
+		case AM_MODE:
+			return (chan * getStepKHz(register5.bit.SPACE)) + min_freq;
+	}
+
+	return min_freq;
+}
+//------------------------------------------------------------------------------
 uint16_t getFreq(uint8_t *rssi)
 {
-	switch (register5.bit.BAND) {
-		case 0://FULL
-		case 1://East Europe
-			min_freq = 640;
-	    break;
-		case 2://Japan
-			min_freq = 760;
-	    break;
-		case 3://Europe
-			min_freq = 870;
-	    break;
+	if (dev_mode == FM_MODE) {
+		switch (register5.bit.BAND) {
+			case 0://FULL
+			case 1://East Europe
+				min_freq = 640;
+			break;
+			case 2://Japan
+				min_freq = 760;
+			break;
+			case 3://Europe
+				min_freq = 870;
+			break;
+		}
+	} else if (dev_mode == AM_MODE) {
+		switch (register5.bit.BAND) {
+			case 0://LW
+				min_freq = 153;	//00: LW 153~279e3
+				max_freq = 279;
+			break;
+			case 1://MW
+				min_freq = 520;//01: MW 520~1710e3
+				max_freq = 1710;
+			break;
+			case 2://SW
+				min_freq = 2300;//10: SW 2.3~21.85e6
+				max_freq = 21850;
+			break;
+			case 3://MW
+				min_freq = 522;//11: MW 522~1710e3
+				max_freq = 1710;
+			break;
+		}
 	}
 	uint16_t ret = 0;
-	uint16_t word = 0;
-	if (BK1088_ReadRegister_BitBang(READ_CHANNEL_REG, &word)) {
-		ret = word + min_freq;
+	uint16_t chan = 0;
+	if (BK1088_ReadRegister_BitBang(READ_CHANNEL_REG, &chan)) {
+
+		ret = convChanToFreq(chan & 0x7fff);
+
 		if (BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word))
 			*rssi = register10.bit.RSSI;
 		else
@@ -853,13 +966,7 @@ uint8_t BK1088E_SetLineIn(uint8_t line_in)//uint8_t vol)// 0..31
     	return 0;
     }
 
-    /*
-    // Устанавливаем громкость в Reg 0x05 (младшие 4 бита [3:0])
-    if (!BK1088_ReadRegister_BitBang(SYS_CONF2_REG, &register5.word)) return 0;
-    register5.bit.VOLUME = ((register5.bit.VOLUME - 1) > 0x1F) ? 0x1F : --register5.bit.VOLUME;
-    //register5.word = (register5.word & 0xFFF0U) | (vol & 0x0FU);
-    if (!BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word)) return 0;
-	*/
+    HAL_DelayMs(250);
 
     return 1;
 }
@@ -879,21 +986,207 @@ uint8_t BK1088E_SetFMMode(void)
     	devError |= devRF;
     	return 0;
     }
+    register7.bit.MODE = 0; //FM mode !!!
     register7.bit.SWITCH = 0; // |= (1U << 14);  // Активация входного каскада Line-In//register7.word &= ~(1U << 14);
     if (!BK1088_WriteRegister_BitBang(TEST1_REG, register7.word)) {
     	devError |= devRF;
     	return 0;
     }
 
-    /*
-    // Выставляем нужную громкость в Reg 0x05 (биты [3:0])
-    if (!BK1088_ReadRegister_BitBang(SYS_CONF2_REG, &register5.word)) return 0;
-    register5.bit.VOLUME = ((register5.bit.VOLUME + 1) > 0x1F) ? 0x1F : ++register5.bit.VOLUME;//reg05 = (reg05 & 0xFFF0U) | (volume & 0x0FU);
-    if (!BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word)) return 0;
-	*/
+    HAL_DelayMs(250);
 
     return 1;
 }
+//------------------------------------------------------------------------------
+uint8_t BK1088E_SwitchToRadio(void)
+{
+    if (!BK1088_ReadRegister_BitBang(TEST1_REG, &register7.word)) {
+    	devError |= devRF;
+    	return 0;
+    }
+    register7.bit.SWITCH = 0; // |= (1U << 14);  // Активация входного каскада Line-In//register7.word &= ~(1U << 14);
+    if (!BK1088_WriteRegister_BitBang(TEST1_REG, register7.word)) {
+    	devError |= devRF;
+    	return 0;
+    }
+
+    HAL_DelayMs(250);
+
+    return 1;
+}
+//------------------------------------------------------------------------------
+// Переключение BK1088E в режим AM (средние волны) и настройка на частоту
+// freq_khz: частота в кГц (например, 999 или 1413)
+// step_khz: шаг сетки (9 для Европы/РФ, 10 для Америки)
+// example - (1, 730, 10)
+uint8_t BK1088E_SetAMMode(uint8_t band, uint16_t freq_khz, uint8_t step_khz, uint8_t vol)
+{
+uint8_t space_bits = 3;//(step_khz == 10) ? 0x03 : 0x01; // 0x01 = 5 кГц, 0x03 = 10 кГц
+	switch (step_khz) {
+		case 1:
+			space_bits = 0;
+		break;
+		case 5:
+			space_bits = 1;
+		break;
+		case 9:
+			space_bits = 2;
+		break;
+	}
+
+    // 1. Переводим чип в Power Down перед сменой тракта на вход AMI
+    if (!BK1088_ReadRegister_BitBang(POWER_CONF_REG, &register2.word)) {//&reg);
+    	devError |= devRF;
+    	return 0;
+    }
+    register2.bit.ENABLE = 0; //reg &= ~(1 << 0); // ENABLE = 0
+    register2.bit.DISABLE = 1; //reg |= (1 << 6);  // DISABLE = 1
+    register2.bit.MONO = 1; //reg |= (1 << 13); // MONO = 1
+    if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, register2.word)) {//reg);
+    	devError |= devRF;
+    	return 0;
+    }//
+
+    // 2. Активируем входной каскад AMI (pin 5) в регистре 0x07 (бит 15 = 1)
+    if (!BK1088_ReadRegister_BitBang(TEST1_REG, &register7.word)) {//0x07, &reg);
+    	devError |= devRF;
+    	return 0;
+    }
+    register7.bit.MODE = 1;//AM mode !!! //word |= (1 << 13);
+    if (!BK1088_WriteRegister_BitBang(TEST1_REG, register7.word)) {//0x07, reg);
+    	devError |= devRF;
+    	return 0;
+    }
+
+    // 3. Настраиваем диапазон AM и шаг сетки (9 или 10 кГц) в Reg 0x05
+    // BAND[1:0] (биты 7:6)  = 11 (0x3 -> AM, сигнал берётся с pin 5 AMI)
+    // SPACE[1:0] (биты 5:4) = 10 (0x2 -> 9 кГц) или 11 (0x3 -> 10 кГц)
+    if (!BK1088_ReadRegister_BitBang(SYS_CONF2_REG, &register5.word)) {//&reg);
+    	devError |= devRF;
+    	return 0;
+    }
+    register5.bit.BAND = band;//01: MW 520~1710e3 //word &= ~((0x03 << 6) | (0x03 << 4));
+    register5.bit.SPACE = space_bits;//word |= (0x03 << 6) | (space_bits << 4);
+    register5.bit.VOLUME = vol;
+    if (!BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word)) {//0x05, reg);
+    	devError |= devRF;
+    	return 0;
+    }
+
+    switch (register5.bit.BAND) {
+    	case 0://LW
+    		min_freq = 153;	//00: LW 153~279e3
+    		max_freq = 279;
+    	break;
+    	case 1://MW
+    		min_freq = 520;//01: MW 520~1710e3
+    		max_freq = 1710;
+    	break;
+    	case 2://SW
+    		min_freq = 2300;//10: SW 2.3~21.85e6
+    		max_freq = 21850;
+    	break;
+    	case 3://MW
+    		min_freq = 522;//11: MW 522~1710e3
+    		max_freq = 1710;
+    	break;
+    }
+
+
+    // 4. Включаем АРУ (AGC) в Reg 0x04
+    if (!BK1088_ReadRegister_BitBang(SYS_CONF1_REG, &register4.word)) {//0x04, &reg);
+    	devError |= devRF;
+    	return 0;
+    }
+    register4.word &= ~(1 << 10); // AGCD = 0 (АРУ включена) <--- ??????
+    if (!BK1088_WriteRegister_BitBang(SYS_CONF1_REG, register4.word)) {//0x04, reg);
+    	devError |= devRF;
+    	return 0;
+    }
+
+    // 5. Выводим чип из спящего режима уже в конфигурации AM
+    if (!BK1088_ReadRegister_BitBang(POWER_CONF_REG, &register2.word)) {//0x02, &reg);
+    	devError |= devRF;
+    	return 0;
+    }
+    register2.bit.ENABLE = 1;//reg |= (1 << 0);  // ENABLE = 1
+    register2.bit.DISABLE = 0;//reg &= ~(1 << 6); // DISABLE = 0
+    if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, register2.word)) {//0x02, reg);
+    	devError |= devRF;
+    	return 0;
+    }
+    //
+
+    // 6. Настройка на частоту (16-битный канал)
+    uint16_t channel = ((freq_khz - min_freq) / step_khz) & 0x7fff;
+Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n", __func__, min_freq, max_freq, freq_khz, step_khz, channel);
+    if (!BK1088_ReadRegister_BitBang(CHANNEL_REG, &register3.word)) {//0x00, &reg);
+    	devError |= devRF;
+    	return 0;
+    }
+    register3.bit.CHAN = channel;
+    register3.bit.TUNE = 1;//reg |= (1 << 15);  // Старт TUNE
+    if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) { // Запись канала
+    	devError |= devRF;
+    	return 0;
+    }
+
+    //
+    uint16_t cnt = 1001;
+    while (--cnt) {
+    	HAL_DelayMs(1);
+    	if (!BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word)) {
+    		devError |= devRF;
+    		return 0;
+    	}
+    	if (register10.bit.STC) break;
+    }
+
+    register3.bit.TUNE = 0;
+    if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {
+    	devError |= devRF;
+    	return 0;
+    }
+
+    HAL_DelayMs(300);
+
+
+    return 1;
+}
+//------------------------------------------------------------------------------
+/*
+// Быстрая смена частоты без Power Down (для режимов SW и AM)
+// freq_khz: новая частота в кГц (например, 9505)
+// step_khz: текущий шаг сетки (5 для SW; 9 или 10 для AM)
+void BK1088E_FastTune_AM_SW(uint16_t freq_khz, uint8_t step_khz)
+{
+uint16_t reg00, reg0A;
+uint16_t channel = freq_khz / step_khz;
+
+    // 1. Сбрасываем бит TUNE (бит 15 в Reg 0x00)
+    BK1088_ReadRegister_BitBang(0x00, &reg00);
+    reg00 &= ~(1 << 15);
+    BK1088_WriteRegister_BitBang(0x00, reg00);
+
+    // 2. Записываем новый 16-битный код канала в Reg 0x03
+    BK1088_WriteRegister_BitBang(0x03, channel);
+
+    // 3. Запускаем настройку синтезатора (TUNE = 1)
+    reg00 |= (1 << 15);
+    BK1088_WriteRegister_BitBang(0x00, reg00);
+
+    // 4. Ждём завершения настройки по флагу STC (бит 14 в Reg 0x0A)
+    uint16_t timeout = 200;
+    do {
+        BK1088_ReadRegister_BitBang(0x0A, &reg0A);
+        timeout--;
+    } while (((reg0A & (1 << 14)) == 0) && (timeout > 0));
+
+    // 5. Сбрасываем бит TUNE обратно в 0
+    reg00 &= ~(1 << 15);
+    BK1088_WriteRegister_BitBang(0x00, reg00);
+}
+*/
 //------------------------------------------------------------------------------
 
 

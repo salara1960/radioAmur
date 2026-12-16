@@ -12,8 +12,9 @@
 
 
 #define FM_MODE 0
-#define AM_MODE 1
-#define SD_MODE 2
+#define SD_MODE 1
+#define AM_MODE 2
+#define MAX_MODE 3
 
 #define LINE_IN1 0
 #define LINE_IN2 1
@@ -323,11 +324,17 @@ tabBand band[] = {
 //
 //------------------------------------------------------------------------------
 extern uint8_t dev_mode;
+extern uint8_t to_mode;
 
 extern uint8_t volume, last_volume;
-extern uint8_t band;//, last_band;
-extern uint8_t space;//, last_space;
-extern uint16_t freq;//, last_freq;
+extern uint8_t band;
+extern uint8_t save_band;
+extern uint8_t space;
+extern uint8_t save_space;
+extern uint16_t freq;
+extern uint16_t amfreq;
+extern uint8_t amband;
+extern uint8_t amspace;
 extern uint16_t save_freq;
 extern uint8_t rssi, last_rssi;
 
@@ -357,6 +364,7 @@ uint8_t setStep(uint8_t vol, bool dbg);
 uint8_t getStep(bool dbg);
 uint8_t setBand(uint8_t vol, bool dbg);
 uint8_t getBand(bool dbg);
+uint8_t setBandStep(uint8_t band, uint8_t step, bool dbg);
 void getAnyData(uint8_t *band, uint8_t *space, uint8_t *volume);
 uint16_t getFreq(uint8_t *rssi);
 uint8_t getRssi();//GPIO_PinState *stereo);
@@ -374,6 +382,10 @@ uint8_t rdsCount();
 
 uint8_t BK1088E_SetLineIn(uint8_t line_in);
 uint8_t BK1088E_SetFMMode(void);//FM,AM
+
+uint8_t BK1088E_SwitchToRadio(void);
+uint8_t BK1088E_SetAMMode(uint8_t band, uint16_t freq_khz, uint8_t step_khz, uint8_t vol);
+
 //------------------------------------------------------------------------------
 
 
