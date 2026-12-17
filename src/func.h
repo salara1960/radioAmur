@@ -54,6 +54,7 @@
 //#define SET_FM_SCAN
 
 
+#define CONST_DELIT     100
 #define LINE_SIZE       64
 #define BUFFER_LENGTH   128
 #define BUFF_SIZE       (BUFFER_LENGTH << 2)
@@ -69,7 +70,7 @@
 
 #define TIMER_TICK_1MS 32000ULL // 32 000 тактов при частоте 32 МГц = 1 мс
 #define get_seconda() (seconda)
-
+#define MK_DROB(fr) ((((fr % CONST_DELIT) % 10) == 0) ? (fr % CONST_DELIT) / 10 : fr % CONST_DELIT)
 
 #ifdef SET_IRQ_RDS
 	#define RDS_PIN  GPIO_PIN_10

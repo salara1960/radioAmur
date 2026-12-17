@@ -13,18 +13,18 @@ uint8_t to_mode = FM_MODE;
 uint8_t volume = 24, last_volume = 0;
 uint8_t band = 0;
 uint8_t save_band = 0;
-uint8_t space = 2;
-uint8_t save_space = 2;
-uint16_t freq = DEF_FREQ;
-uint16_t save_freq = DEF_FREQ;
+uint8_t space = 0;
+uint8_t save_space = 0;
+uint16_t freq = DEF_FM_FREQ;
+uint16_t save_freq = DEF_FM_FREQ;
 
-uint16_t amfreq = 730;//KHz
+uint16_t amfreq = DEF_AM_FREQ;
 uint8_t amband = 1;//01: MW 520~1710e3
-uint8_t amspace = 3;//10KHz
+uint8_t amspace = 0;//1KHz
 uint8_t rssi = 0, last_rssi = 0;
 
 char errFunc[80] = {0};
-uint16_t min_freq = 640, max_freq = 1080;
+uint16_t min_freq = 6400, max_freq = 10800;//for FM band=0
 const char *typeName[] = {"FM", "MP3", "AM"};
 uint8_t rds_done = false;
 uint8_t rds_buf[8] = {0};
@@ -43,6 +43,7 @@ static bk_reg10 register10 = {0};
 //------------------------------------------------------------------------------
 
 uint8_t readRDS(uint16_t *pack);
+uint8_t getStepKHz(uint8_t step);
 
 //------------------------------------------------------------------------------
 const char *spaceKHz(uint8_t space)
@@ -113,6 +114,61 @@ const char *bandName(uint8_t band, uint8_t type)
 	}
 
 	return "???";
+}
+//------------------------------------------------------------------------------
+uint8_t setSpaceFormKHZ(uint8_t space_khz, bool dbg)
+{
+uint8_t space = 255;
+uint8_t ret = 0;
+
+	if (dev_mode == FM_MODE) {
+		switch (space_khz) {
+			case 10://KHz
+				space = 0;
+			break;
+			case 50://KHz
+				space = 1;
+			break;
+			case 100://KHz
+				space = 2;
+			break;
+			case 200://KHz
+				space = 3;
+			break;
+		}
+	} else if (dev_mode == AM_MODE) {
+		switch (space_khz) {
+			case 1://KHz
+				space = 0;
+			break;
+			case 5://KHz
+				space = 1;
+			break;
+			case 9://KHz
+				space = 2;
+			break;
+			case 10://KHz
+				space = 3;
+			break;
+		}
+	}
+	if (space == 255) return ret;
+
+	if (dbg) {
+		Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
+				register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
+	}
+	if (space != register5.bit.SPACE) {
+		register5.bit.SPACE = space;
+		ret = BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word);
+		if (!ret) devError |= devRF;
+		if (dbg) {
+			Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
+					register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
+		}
+	}
+
+	return ret;
 }
 //------------------------------------------------------------------------------
 void Soft_I2C_Init(void)
@@ -326,12 +382,12 @@ uint8_t BK1088_Radio_Init(uint8_t band, uint8_t volume, uint8_t space)
 		if (!Soft_I2C_WriteByte(register8.word & 0xff)) { Soft_I2C_Stop(); return 0; }
     Soft_I2C_Stop();
 
-    if (!BK1088_WriteRegister_BitBang(BOOT_CONF2_REG, 0x004A)) return 0;//setRegister(REG11, 0x004A);
-    if (!BK1088_WriteRegister_BitBang(BOOT_CONF4_REG, 0x3E00)) return 0;//setRegister(REG13, 0x3E00);
-    if (!BK1088_WriteRegister_BitBang(BOOT_CONF10_REG, 0x0080)) return 0;//setRegister(REG19, 0x0080);
-    if (!BK1088_WriteRegister_BitBang(ANALOG_CONF1, 0x4CA2)) return 0;//setRegister(REG1B, 0x4CA2);
-    if (!BK1088_WriteRegister_BitBang(ANALOG_CONF2_0, 0x8820)) return 0;//setRegister(REG1C, 0x8820);
-    if (!BK1088_WriteRegister_BitBang(ANALOG_CONF2_1, 0x0200)) return 0;//setRegister(REG1D, 0x0200);
+    if (!BK1088_WriteRegister_BitBang(BOOT_CONF2_REG, 0x004A)) return 0;
+    if (!BK1088_WriteRegister_BitBang(BOOT_CONF4_REG, 0x3E00)) return 0;
+    if (!BK1088_WriteRegister_BitBang(BOOT_CONF10_REG, 0x0080)) return 0;
+    if (!BK1088_WriteRegister_BitBang(ANALOG_CONF1, 0x4CA2)) return 0;
+    if (!BK1088_WriteRegister_BitBang(ANALOG_CONF2_0, 0x8820)) return 0;
+    if (!BK1088_WriteRegister_BitBang(ANALOG_CONF2_1, 0x0200)) return 0;
 
     // Обязательная пауза, чтобы PLL опорного генератора захватил частоту 32.768 кГц
     HAL_DelayMs(400);
@@ -343,20 +399,20 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
 {
 	switch (register5.bit.BAND) {
 		case 0:
-			min_freq = 640;
-			max_freq = 1080;
+			min_freq = 6400;
+			max_freq = 10800;
 	    break;
 		case 1://East Europe
-			min_freq = 640;
-			max_freq = 760;
+			min_freq = 6400;
+			max_freq = 7600;
 		break;
 		case 2://Japan
-			min_freq = 760;
-			max_freq = 910;
+			min_freq = 7600;
+			max_freq = 9100;
 		break;
 		case 3://Europe
-			min_freq = 870;
-			max_freq = 1080;
+			min_freq = 8700;
+			max_freq = 10800;
 		break;
 	}
 
@@ -367,13 +423,14 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     }
 
     // Расчет канала для сетки от 64.0 МГц с шагом 50 кГц
-    register3.bit.CHAN = freq - min_freq;
+    register3.bit.CHAN = (freq - min_freq) / (getStepKHz(register5.bit.SPACE) / 10);
     register3.bit.TUNE = 1;
     if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {
     	devError |= devRF;
     	return 0;
     }
-
+    Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n",
+    		typeName[dev_mode], min_freq, max_freq, freq, getStepKHz(register5.bit.SPACE), register3.bit.CHAN);
     //
     uint16_t cnt = 1000;
     uint32_t start = HAL_Millis();
@@ -398,7 +455,7 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     	return 0;
     }
 
-    HAL_DelayMs(300);//350
+    HAL_DelayMs(300);
 
     return 1;
 }
@@ -620,6 +677,7 @@ uint8_t ret = 0;
 		Report(1, "Reg5 : 0x%04X | VOLUME=%u SPACE=%u BAND=%u SEEKTH=%u\n",
 					register5.word, register5.bit.VOLUME, register5.bit.SPACE, register5.bit.BAND, register5.bit.SEEKTH);
 	}
+
 	if (vol != register5.bit.SPACE) {
 		register5.bit.SPACE = vol;
 		ret = BK1088_WriteRegister_BitBang(SYS_CONF2_REG, register5.word);
@@ -716,7 +774,7 @@ uint8_t getStepKHz(uint8_t step)
 				return 100;
 			case 3://200e3
 				return 200;
-			}
+		}
 	} else if (dev_mode == AM_MODE) {
 		switch (step) {
 			case 0://1e3
@@ -737,9 +795,10 @@ uint16_t convChanToFreq(uint16_t chan)
 {
 	switch (dev_mode) {
 		case FM_MODE:
-			return (chan + min_freq);
+			return (chan * (getStepKHz(register5.bit.SPACE) / 10)) + min_freq;
 		case AM_MODE:
-			return (chan * getStepKHz(register5.bit.SPACE)) + min_freq;
+			//return (chan + min_freq);
+			return chan * getStepKHz(register5.bit.SPACE) + min_freq;
 	}
 
 	return min_freq;
@@ -751,13 +810,13 @@ uint16_t getFreq(uint8_t *rssi)
 		switch (register5.bit.BAND) {
 			case 0://FULL
 			case 1://East Europe
-				min_freq = 640;
+				min_freq = 6400;
 			break;
 			case 2://Japan
-				min_freq = 760;
+				min_freq = 7600;
 			break;
 			case 3://Europe
-				min_freq = 870;
+				min_freq = 8700;
 			break;
 		}
 	} else if (dev_mode == AM_MODE) {
@@ -1018,7 +1077,7 @@ uint8_t BK1088E_SwitchToRadio(void)
 // Переключение BK1088E в режим AM (средние волны) и настройка на частоту
 // freq_khz: частота в кГц (например, 999 или 1413)
 // step_khz: шаг сетки (9 для Европы/РФ, 10 для Америки)
-// example - (1, 730, 10)
+// example - (am=1:730.10)
 uint8_t BK1088E_SetAMMode(uint8_t band, uint16_t freq_khz, uint8_t step_khz, uint8_t vol)
 {
 uint8_t space_bits = 3;//(step_khz == 10) ? 0x03 : 0x01; // 0x01 = 5 кГц, 0x03 = 10 кГц
@@ -1033,35 +1092,45 @@ uint8_t space_bits = 3;//(step_khz == 10) ? 0x03 : 0x01; // 0x01 = 5 кГц, 0x0
 			space_bits = 2;
 		break;
 	}
+	switch (band) {
+		case 0://LW
+			min_freq = 153;	//00: LW 153~279e3
+			max_freq = 279;
+	    break;
+		case 1://MW
+			min_freq = 520;//01: MW 520~1710e3
+			max_freq = 1710;
+	    break;
+		case 2://SW
+			min_freq = 2300;//10: SW 2.3~21.85e6
+			max_freq = 21850;
+	    break;
+		case 3://MW
+			min_freq = 522;//11: MW 522~1710e3
+			max_freq = 1710;
+	    break;
+	}
+	if (freq_khz < min_freq || freq_khz > max_freq) {
+	    	devError |= devRF;
+	    	return 0;
+	}
 
-    // 1. Переводим чип в Power Down перед сменой тракта на вход AMI
-    if (!BK1088_ReadRegister_BitBang(POWER_CONF_REG, &register2.word)) {//&reg);
-    	devError |= devRF;
-    	return 0;
-    }
-    register2.bit.ENABLE = 0; //reg &= ~(1 << 0); // ENABLE = 0
-    register2.bit.DISABLE = 1; //reg |= (1 << 6);  // DISABLE = 1
-    register2.bit.MONO = 1; //reg |= (1 << 13); // MONO = 1
-    if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, register2.word)) {//reg);
-    	devError |= devRF;
-    	return 0;
-    }//
-
-    // 2. Активируем входной каскад AMI (pin 5) в регистре 0x07 (бит 15 = 1)
-    if (!BK1088_ReadRegister_BitBang(TEST1_REG, &register7.word)) {//0x07, &reg);
+	//---------   включаем режим AM  --------------------
+    if (!BK1088_ReadRegister_BitBang(TEST1_REG, &register7.word)) {
     	devError |= devRF;
     	return 0;
     }
     register7.bit.MODE = 1;//AM mode !!! //word |= (1 << 13);
-    if (!BK1088_WriteRegister_BitBang(TEST1_REG, register7.word)) {//0x07, reg);
+    if (!BK1088_WriteRegister_BitBang(TEST1_REG, register7.word)) {
     	devError |= devRF;
     	return 0;
     }
+    //---------------------------------------------------
 
-    // 3. Настраиваем диапазон AM и шаг сетки (9 или 10 кГц) в Reg 0x05
+    //----- Настраиваем диапазон AM и шаг сетки ---------
     // BAND[1:0] (биты 7:6)  = 11 (0x3 -> AM, сигнал берётся с pin 5 AMI)
     // SPACE[1:0] (биты 5:4) = 10 (0x2 -> 9 кГц) или 11 (0x3 -> 10 кГц)
-    if (!BK1088_ReadRegister_BitBang(SYS_CONF2_REG, &register5.word)) {//&reg);
+    if (!BK1088_ReadRegister_BitBang(SYS_CONF2_REG, &register5.word)) {
     	devError |= devRF;
     	return 0;
     }
@@ -1072,67 +1141,24 @@ uint8_t space_bits = 3;//(step_khz == 10) ? 0x03 : 0x01; // 0x01 = 5 кГц, 0x0
     	devError |= devRF;
     	return 0;
     }
+    //-----------------------------------------------------
 
-    switch (register5.bit.BAND) {
-    	case 0://LW
-    		min_freq = 153;	//00: LW 153~279e3
-    		max_freq = 279;
-    	break;
-    	case 1://MW
-    		min_freq = 520;//01: MW 520~1710e3
-    		max_freq = 1710;
-    	break;
-    	case 2://SW
-    		min_freq = 2300;//10: SW 2.3~21.85e6
-    		max_freq = 21850;
-    	break;
-    	case 3://MW
-    		min_freq = 522;//11: MW 522~1710e3
-    		max_freq = 1710;
-    	break;
-    }
-
-
-    // 4. Включаем АРУ (AGC) в Reg 0x04
-    if (!BK1088_ReadRegister_BitBang(SYS_CONF1_REG, &register4.word)) {//0x04, &reg);
-    	devError |= devRF;
-    	return 0;
-    }
-    register4.word &= ~(1 << 10); // AGCD = 0 (АРУ включена) <--- ??????
-    if (!BK1088_WriteRegister_BitBang(SYS_CONF1_REG, register4.word)) {//0x04, reg);
-    	devError |= devRF;
-    	return 0;
-    }
-
-    // 5. Выводим чип из спящего режима уже в конфигурации AM
-    if (!BK1088_ReadRegister_BitBang(POWER_CONF_REG, &register2.word)) {//0x02, &reg);
-    	devError |= devRF;
-    	return 0;
-    }
-    register2.bit.ENABLE = 1;//reg |= (1 << 0);  // ENABLE = 1
-    register2.bit.DISABLE = 0;//reg &= ~(1 << 6); // DISABLE = 0
-    if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, register2.word)) {//0x02, reg);
-    	devError |= devRF;
-    	return 0;
-    }
-    //
-
-    // 6. Настройка на частоту (16-битный канал)
-    uint16_t channel = ((freq_khz - min_freq) / step_khz) & 0x7fff;
-Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n", __func__, min_freq, max_freq, freq_khz, step_khz, channel);
+    //----- Настройка на частоту (16-битный канал) --------
+    uint16_t channel = (freq_khz - min_freq) / getStepKHz(register5.bit.SPACE);//register5.bit.SPACE;//step_khz;
+Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n", typeName[dev_mode], min_freq, max_freq, freq_khz, step_khz, channel);
     if (!BK1088_ReadRegister_BitBang(CHANNEL_REG, &register3.word)) {//0x00, &reg);
     	devError |= devRF;
     	return 0;
     }
-    register3.bit.CHAN = channel;
-    register3.bit.TUNE = 1;//reg |= (1 << 15);  // Старт TUNE
+    register3.bit.CHAN = channel & 0x7fff;
+    register3.bit.TUNE = 1;
     if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) { // Запись канала
     	devError |= devRF;
     	return 0;
     }
-
+    HAL_DelayMs(2);
     //
-    uint16_t cnt = 1001;
+    uint16_t cnt = 1000;
     while (--cnt) {
     	HAL_DelayMs(1);
     	if (!BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word)) {
@@ -1141,7 +1167,7 @@ Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n", __func__, min_freq,
     	}
     	if (register10.bit.STC) break;
     }
-
+    //
     register3.bit.TUNE = 0;
     if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {
     	devError |= devRF;
@@ -1150,6 +1176,72 @@ Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n", __func__, min_freq,
 
     HAL_DelayMs(300);
 
+
+    return 1;
+}
+//------------------------------------------------------------------------------
+uint8_t BK1088_SetFrequencyAM(uint16_t freq, bool dbg)
+{
+	switch (register5.bit.BAND) {
+		case 0://LW
+			min_freq = 153;	//00: LW 153~279e3
+			max_freq = 279;
+		break;
+		case 1://MW
+			min_freq = 520;//01: MW 520~1710e3
+			max_freq = 1710;
+		break;
+		case 2://SW
+			min_freq = 2300;//10: SW 2.3~21.85e6
+			max_freq = 21850;
+		break;
+		case 3://MW
+			min_freq = 522;//11: MW 522~1710e3
+			max_freq = 1710;
+		break;
+	}
+
+    // Ограничения для BAND=3 (87.0 - 108.0 МГц)
+    if (freq < min_freq || freq > max_freq) {
+    	devError |= devRF;
+    	return 0;
+    }
+
+    // Расчет канала для сетки от 64.0 МГц с шагом 50 кГц
+    register3.bit.CHAN = (freq - min_freq) / getStepKHz(register5.bit.SPACE);
+    register3.bit.TUNE = 1;
+    if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {
+    	devError |= devRF;
+    	return 0;
+    }
+    Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n",
+    		typeName[dev_mode], min_freq, max_freq, freq, getStepKHz(register5.bit.SPACE), register3.bit.CHAN);
+
+    //
+    uint16_t cnt = 1000;
+    uint32_t start = HAL_Millis();
+    while (cnt) {
+    	HAL_DelayMs(1);
+    	if (!BK1088_ReadRegister_BitBang(STATUS2_REG, &register10.word)) {
+    		devError |= devRF;
+    		return 0;
+    	}
+    	if (register10.bit.STC) break;
+    	cnt--;
+    }
+    if (dbg)
+    	Report(1, "Wait fixed freq done, cnt=%u reg10=0x%04X time=%ums\n",
+    			  cnt, register10.word, (HAL_Millis() - start) * 10);
+    if (!cnt) return 0;
+
+    // ШАГ 2: Сброс бита тюнинга (TUNE = 0, фиксируем частоту)
+    register3.bit.TUNE = 0;
+    if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {
+    	devError |= devRF;
+    	return 0;
+    }
+
+    HAL_DelayMs(300);
 
     return 1;
 }

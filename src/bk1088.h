@@ -60,7 +60,9 @@
 #define STC_MASK       0x4000
 #define RSSI_MASK      0x007F
 
-#define DEF_FREQ          903
+#define DEF_FM_FREQ      9030
+#define DEF_AM_FREQ       730
+
 
 //------------------------------------------------------------------------------
 // Чтобы выдать 0: пишем "1" в регистр DIRECTION_OUT. Пин мгновенно прижимается к земле.
@@ -348,6 +350,7 @@ extern void Report(const uint8_t addTime, const char *fmt, ...);
 
 const char *spaceKHz(uint8_t space);
 const char *bandName(uint8_t band, uint8_t type);
+uint8_t setSpaceFormKHZ(uint8_t space_khz, bool dbg);
 void Soft_I2C_Init(void);
 uint8_t BK1088_PowerUp(void);
 uint8_t BK1088_ReadRegister_BitBang(uint8_t reg, uint16_t *val);
@@ -385,7 +388,7 @@ uint8_t BK1088E_SetFMMode(void);//FM,AM
 
 uint8_t BK1088E_SwitchToRadio(void);
 uint8_t BK1088E_SetAMMode(uint8_t band, uint16_t freq_khz, uint8_t step_khz, uint8_t vol);
-
+uint8_t BK1088_SetFrequencyAM(uint16_t freq, bool dbg);
 //------------------------------------------------------------------------------
 
 

@@ -931,6 +931,7 @@ int main()
     			Report(1, "RDS not set !\n");
     		}
 #endif
+    		HAL_DelayMs(50);
     		if (dev_mode != SD_MODE) {
     			putEvt(rfEvt, 0, &que);
     		} else {
@@ -1066,8 +1067,8 @@ int main()
     					putEvt(rstEvt, 0, &que);
     				} else if (strstr(buf, "cpu?")) {
     					temp = ltemp= HAL_TSENS_GetTemperature(&htsens);
-    					Report(1, "%s - %lu.%02lu Deg.C\n", buf, temp / 100, temp % 100);
-    				} else if (strstr(buf, "time?")) {
+    					Report(1, "%s - %lu.%02lu Deg.C\n", buf, temp / CONST_DELIT, MK_DROB(temp));
+					} else if (strstr(buf, "time?")) {
     					Report(1, "%s - sec:%lu/%lu | msec:%lu\n", buf, getRTC(), seconda, get_tmr(0));
     				}
 #ifdef SET_CTRL_MP3
@@ -1120,12 +1121,19 @@ int main()
     						}
     					}
     				} else if ((uki = strstr(buf, "freq="))) {
-    					if (dev_mode == FM_MODE) {
+    					if (dev_mode != SD_MODE) {
     						uki += 5;
     						uint16_t fr = atol(uki);
-    						if (BK1088_SetFrequencyFM(fr, false)) {
-    							Report(1, "Set freq:%u.%u\n", fr / 10, fr % 10);
-    							putEvt(rfrEvt, 0, &que);
+    						if (dev_mode == FM_MODE) {
+    							if (BK1088_SetFrequencyFM(fr, false)) {
+    								Report(1, "Set freq:%u.%u MHz\n", fr / CONST_DELIT, MK_DROB(fr));
+    								putEvt(rfrEvt, 0, &que);
+    							}
+    						} else if (dev_mode == AM_MODE) {
+    							if (BK1088_SetFrequencyAM(fr, false)) {
+    								Report(1, "Set freq:%u KHz\n", fr);
+    								putEvt(rfrEvt, 0, &que);
+    							}
     						}
     					}
     				} else if (strstr(buf, "freq?")) {
@@ -1147,7 +1155,7 @@ int main()
     						//BK1088_ScanBand();
     						uint32_t cur_freq = BK1088E_Seek_FM(64100, 64000, 108000, 100, 1);
     						cur_freq /= 100;
-    						Report(1, "Found station -> freq=%lu.%lu MHz\n", cur_freq / 10, cur_freq % 10);
+    						Report(1, "Found station -> freq=%lu.%lu MHz\n", cur_freq / CONST_DELIT,MK_DROB(cur_freq));
 
     						if (item == menuNone) {
     							clrLine(last_line, tFont->height, BLACK);
@@ -1169,7 +1177,7 @@ int main()
     					if (dev_mode != SD_MODE) {
     						uki += 5;
     						uint8_t vol = atol(uki);
-    						if (setStep(vol, (strstr(buf, "STEP=")) ? true : false)) Report(1, "Set step(space) to %u\n", vol);
+    						if (setSpaceFormKHZ(vol, (strstr(buf, "STEP=")) ? true : false)) Report(1, "Set step(space) to %u\n", vol);
     						putEvt(rfrEvt, 0, &que);
     					}
     				} else if (strstr(buf, "step?")) {
@@ -1205,7 +1213,7 @@ int main()
     						bool yes = false;
     						if (fr != freq){
     							if (BK1088_SetFrequencyFM(fr, false)) {
-    								Report(1, "Set freq:%u.%u\n", fr / 10, fr % 10);
+    								Report(1, "Set freq:%u.%u\n", fr / CONST_DELIT, MK_DROB(fr));
     								yes = true;
     							}
     						}
@@ -1255,7 +1263,7 @@ int main()
     					uint16_t fr = freq;
     					if (++fr <= max_freq) {
     						if (BK1088_SetFrequencyFM(fr, false)) {
-    							Report(1, "Set freq:%u.%u\n", fr / 10, fr % 10);
+    							Report(1, "Set freq:%u.%u\n", fr / CONST_DELIT, MK_DROB(fr));
     							putEvt(rfrEvt, 0, &que);
     						}
     					}
@@ -1271,7 +1279,7 @@ int main()
     					uint16_t fr = freq;
     					if (--fr >= min_freq) {
     						if (BK1088_SetFrequencyFM(fr, false)) {
-    							Report(1, "Set freq:%u.%u\n", fr / 10, fr % 10);
+    							Report(1, "Set freq:%u.%u\n", fr / CONST_DELIT, MK_DROB(fr));
     							putEvt(rfrEvt, 0, &que);
     						}
     					}
@@ -1291,7 +1299,7 @@ int main()
     					//
     					switch (dev_mode) {
     						case FM_MODE:
-    							sprintf(tps, "%u.%u MHz", freq / 10, freq % 10);
+    							sprintf(tps, "%u.%u MHz", freq / CONST_DELIT, MK_DROB(freq));
     						break;
     						case AM_MODE:
     							sprintf(tps, "%u KHz", freq);
@@ -1368,7 +1376,9 @@ int main()
     						break;
     						case FM_MODE:
     							Report(1, "[%s] Current BAND[%u]:'%s', FREQ:%u.%u MHz, RSSI:%udBuV, VOLUME:%u, SPACE[%u]:'%s'\n",
-    								typeName[dev_mode], band, bandName(band, dev_mode), freq / 10, freq % 10, rssi, volume, space, spaceKHz(space));
+    								typeName[dev_mode], band, bandName(band, dev_mode),
+									freq / CONST_DELIT,  MK_DROB(freq),
+									rssi, volume, space, spaceKHz(space));
     						break;
     						case AM_MODE:
     							Report(1, "[%s] Current BAND[%u]:'%s', FREQ:%u KHz, RSSI:%udBuV, VOLUME:%u, SPACE[%u]:'%s'\n",
@@ -1546,7 +1556,7 @@ int main()
     													tmp_freq = atol(uk_freq);
     													if ((tmp_freq <= max_freq) && (tmp_freq >= min_freq)) {
     														if (BK1088_SetFrequencyFM(tmp_freq, false)) {
-    															Report(1, "Set freq:%u.%u\n", tmp_freq / 10, tmp_freq % 10);
+    															Report(1, "Set freq:%u.%u\n", tmp_freq / CONST_DELIT, MK_DROB(tmp_freq));
     															putEvt(rfrEvt, 0, &que);
     															putEvt(mdoneEvt, 0, &que);
     														}
