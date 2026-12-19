@@ -22,20 +22,10 @@ USART_HandleTypeDef *logPort = NULL;
 char rx_buf[BUFFER_LENGTH] = {0};
 char buf[BUFFER_LENGTH] = {0};
 uint8_t rx_pointer = 0;
-#ifdef SET_AIR
-	USART_HandleTypeDef husart1 = {0};
-	USART_HandleTypeDef *airPort = NULL;
-	char rx_air[BUFFER_LENGTH] = {0};
-	char buf_air[BUFFER_LENGTH] = {0};
-	uint8_t rx_uk = 0;
-	//static char shex[64] = {0};
-	bool air_done = false;
-#endif
-
 
 RTC_HandleTypeDef hrtc;
 
-uint32_t epoch = 1797516099;//1797416599;//1797235399;
+uint32_t epoch = 1797670799;//1797586230;//1797516099;//1797416599;//1797235399;
 //1797073599;//1796984099;//1796830399;//1796804299;//1796745499;//1796633379;//1796312899;
 //1796056999;//1795863299;//1795772699;//1795527199;//1795194099;//1795161899;
 //1795020004;//1794933399;//1794826799;//1794762099;//1794565399;//1794504699;
@@ -50,21 +40,6 @@ volatile uint32_t lseconda = 0;
 
 
 I2C_HandleTypeDef hi2c = {0};
-#ifdef SET_MPR121
-	I2C_HandleTypeDef *portKBD = &hi2c;
-
-	uint8_t cntKBD = 0;
-	volatile uint16_t kbdCode = 0;
-	volatile uint32_t kbdCnt = 0;
-	volatile uint16_t kbdPress = 0;
-	uint8_t kbdRdy = 1;
-
-	bool kbdPresent = false;
-	bool kbdInitOk = false;
-	int16_t kbdAddr = 0;
-	bool kbdEnable = false;
-#endif
-
 I2C_HandleTypeDef *portRADIO = NULL;
 
 
@@ -97,6 +72,10 @@ DMA_ChannelHandleTypeDef hdma_ch1;
 
 #ifdef SET_SYS_TMR
 	SCR1_TIMER_TypeDef hscr1_timer;
+#endif
+
+#ifdef SET_TIMER32
+	TIMER32_HandleTypeDef htimer32_1;
 #endif
 
 //-----------------------------------------------------------------------------
@@ -319,30 +298,25 @@ void floatPart (float val, s_float_t *part)
     part->dro = (val - part->cel) * 1000000;
 }
 //------------------------------------------------------------------------------
-#ifdef SET_AIR
-void airSend(char *st)
-{
-	toUppers(st);
-	HAL_USART_Print(airPort, st, USART_TIMEOUT_DEFAULT);
-	Report(0, "%s", st);//, prnHex(st));
-}
-//------------------------------------------------------------------------------
-/*
-char *prnHex(char *st)
-{
-	memset(shex, 0, sizeof(shex));
-	int len = strlen(st), dl = sizeof(shex) / 3;
+#ifdef SET_TIMER32
+	void Timer32_1_Init(void)
+	{
 
-	for (int i = 0; i < (len <= dl) ? len : dl; i++)
-		sprintf(st+strlen(st), " %02X", *(uint8_t *)(st + i));
+		htimer32_1.Instance = TIMER32_1;
 
-	return shex;
-}
-*/
-//------------------------------------------------------------------------------
-void toUppers(char *st)
-{
-    for (int i = 0; i < strlen(st); i++) *(st + i) = toupper(*(st + i));
-}
-//-----------------------------------------------------------------------------
+		// При 32 МГц: 32000 тактов = 1 мс
+		htimer32_1.Top = 32000 - 1;//-> 1 ms
+		htimer32_1.State = TIMER32_STATE_DISABLE;
+
+		// Настройка тактирования и предделителя
+		htimer32_1.Clock.Source = TIMER32_SOURCE_PRESCALER;
+		htimer32_1.Clock.Prescaler = 0; // Делитель 1
+
+		// Прямой счет и начальная маска прерываний
+		htimer32_1.CountMode = TIMER32_COUNTMODE_FORWARD;
+		htimer32_1.InterruptMask = 0;
+
+		HAL_Timer32_Init(&htimer32_1);
+	}
 #endif
+

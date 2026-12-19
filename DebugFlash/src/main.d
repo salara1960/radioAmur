@@ -45,7 +45,8 @@ src/main.o: ../src/main.c ../src/func.h \
  /home/alarm/eclipse-workspace-arm/radioAmur/framework/shared/periphery/eeprom.h \
  /home/alarm/eclipse-workspace-arm/radioAmur/framework/shared/libs/uart_lib.h \
  /home/alarm/eclipse-workspace-arm/radioAmur/framework/shared/libs/xprintf.h \
- ../src/bk1088.h ../src/st7789.h ../src/fonts.h ../src/mpr121.h
+ ../src/bk1088.h ../src/st7789.h ../src/fonts.h ../src/mpr121.h \
+ ../src/eeprom.h ../src/enc.h
 ../src/func.h:
 /home/alarm/eclipse-workspace-arm/radioAmur/framework/hal/peripherals/Include/mik32_hal.h:
 /home/alarm/eclipse-workspace-arm/radioAmur/framework/hal/peripherals/Include/mik32_hal_def.h:
@@ -97,3 +98,5 @@ src/main.o: ../src/main.c ../src/func.h \
 ../src/st7789.h:
 ../src/fonts.h:
 ../src/mpr121.h:
+../src/eeprom.h:
+../src/enc.h:

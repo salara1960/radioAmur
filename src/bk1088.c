@@ -3,6 +3,9 @@
  *
  *  Created on: Oct 29, 2026
  *      Author: alarm
+ *
+ *      FM : частота задается в 10КГц
+ *      AM : частота задается в 1КГц
  */
 #include "bk1088.h"
 
@@ -19,8 +22,8 @@ uint16_t freq = DEF_FM_FREQ;
 uint16_t save_freq = DEF_FM_FREQ;
 
 uint16_t amfreq = DEF_AM_FREQ;
-uint8_t amband = 1;//01: MW 520~1710e3
-uint8_t amspace = 0;//1KHz
+uint8_t amband = 3;//03: MW 522~1710e3
+uint8_t amspace = 1;//1KHz
 uint8_t rssi = 0, last_rssi = 0;
 
 char errFunc[80] = {0};
@@ -1207,7 +1210,7 @@ uint8_t BK1088_SetFrequencyAM(uint16_t freq, bool dbg)
     	return 0;
     }
 
-    // Расчет канала для сетки от 64.0 МГц с шагом 50 кГц
+    // Расчет канала
     register3.bit.CHAN = (freq - min_freq) / getStepKHz(register5.bit.SPACE);
     register3.bit.TUNE = 1;
     if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {

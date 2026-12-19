@@ -54,6 +54,11 @@
 //#define SET_FM_SCAN
 
 
+#define FM_MODE 0
+#define SD_MODE 1
+#define AM_MODE 2
+#define MAX_MODE 3
+
 #define CONST_DELIT     100
 #define LINE_SIZE       64
 #define BUFFER_LENGTH   128
@@ -75,77 +80,6 @@
 #ifdef SET_IRQ_RDS
 	#define RDS_PIN  GPIO_PIN_10
 	#define RDS_PORT GPIO_0
-#endif
-
-#ifdef SET_CTRL_MP3
-	#define START_STOP_PULSE 300
-	#define VOLUME_PULSE    1600
-	#define POROG_MAX       1200
-
-	#define EMPTY_PORT1  GPIO_1
-	#define EMPTY_PIN_5  GPIO_PIN_5 // PORT1.5
-	#define EMPTY_PIN_7  GPIO_PIN_7 // PORT1.7
-
-	#define EMPTY_PORT0  GPIO_0
-	#define EMPTY_PIN_9  GPIO_PIN_9
-
-	enum {
-		none_play = -1,
-		stop_play,
-		next_play,
-		prev_play,
-	};
-#endif
-
-#ifdef SET_ENCODER
-	//#define PORT_AS_TIMER    0b10
-	//#define TIMER16_0_IN1    0//5
-	//#define TIMER16_0_IN2    8//6
-	//#define TIMER16_1_IN1    8
-	//#define TIMER16_1_IN2    9
-	//#define TIMER16_1_OUT    10
-	//#define TIMER16_2_IN1    11
-	//#define TIMER16_2_IN2    12
-	//#define TIMER16_2_OUT    13
-
-	#define ENC_PORT      GPIO_0
-	#define ENC_CLK_PIN   GPIO_PIN_0
-	#define ENC_DT_PIN    GPIO_PIN_8
-
-
-	#define BUTTON_KEY_PIN  GPIO_PIN_0
-	#define BUTTON_KEY_PORT GPIO_1
-
-	#define TMR_RESTART 4000
-	#define TMR_MODE 1500
-	#define ENC_PULSES_PER_STEP 4  // Количество импульсов на одно событие в очереди
-	//#define LONG_PRESS_MS 600 // Порог длительного нажатия (600 мс)
-#elif defined(SET_ENCODER_HARD)
-	#define BUTTON_KEY_PIN  GPIO_PIN_0
-	#define BUTTON_KEY_PORT GPIO_1
-	#define TMR_RESTART 4000
-	#define TMR_MODE 1500
-#endif
-
-
-#ifdef SET_EEPROM_DATA
-	#define EEPROM_OP_TIMEOUT 100000
-	#define EEPROM_PAGE_WORDS 32
-	#define EEPROM_PAGE_COUNT 64
-	#define EDATA_PAGE        (EEPROM_PAGE_COUNT - 1)
-
-	#pragma pack(push,1)
-	typedef struct
-	{
-		uint32_t epoch;
-		uint16_t freq;
-		uint8_t dev_mode;
-		uint8_t volume;
-		uint8_t space;
-		uint8_t band;
-		uint16_t empty;
-	} eeprom_t;
-	#pragma pack(pop)
 #endif
 
 #ifdef SET_SYS_TMR
@@ -189,15 +123,6 @@ extern USART_HandleTypeDef *prt;
 extern char rx_buf[BUFFER_LENGTH];
 extern char buf[BUFFER_LENGTH];
 extern uint8_t rx_pointer;
-#ifdef SET_AIR
-	extern USART_HandleTypeDef husart1;
-	extern USART_HandleTypeDef *airPort;
-	extern char rx_air[BUFFER_LENGTH];
-	extern char buf_air[BUFFER_LENGTH];
-	extern uint8_t rx_uk;
-	extern bool air_done;
-#endif
-
 
 extern RTC_HandleTypeDef hrtc;
 extern volatile uint32_t seconda;
@@ -207,27 +132,7 @@ extern uint32_t epoch;
 extern uint8_t tZone;
 
 extern I2C_HandleTypeDef hi2c;
-#ifdef SET_MPR121
-	#define KBD_INT_PIN  GPIO_PIN_3
-	#define KBD_INT_PORT GPIO_0
-
-	extern I2C_HandleTypeDef *portKBD;
-
-	extern uint8_t cntKBD;
-	extern volatile uint16_t kbdCode;
-	extern volatile uint16_t kbdPress;
-	extern volatile uint32_t kbdCnt;
-	extern uint8_t kbdRdy;
-
-	extern bool kbdPresent;
-	extern bool kbdInitOk;
-	extern int16_t kbdAddr;
-	extern bool kbdEnable;
-#endif
-
-
 extern I2C_HandleTypeDef *portRADIO;
-
 
 extern ADC_HandleTypeDef hadc;
 extern TSENS_HandleTypeDef htsens;
@@ -253,7 +158,7 @@ enum {
 		cmdEvt,
 		airEvt,
 		secEvt,
-		adcEvt, //start adc temp channel
+		//adcEvt, //start adc temp channel
 		air_rstEvt,
 		muteEvt,
 		rfrEvt,
@@ -349,10 +254,9 @@ void Report(const uint8_t addTime, const char *fmt, ...);
 void setRTC(uint32_t epoch);
 uint32_t getRTC(void);
 void floatPart (float val, s_float_t *part);
-#ifdef SET_AIR
-	void airSend(char *st);
-	char *prnHex(char *st);
-	void toUppers(char *st);
+#ifdef SET_TIMER32
+	void Timer32_1_Init(void)
 #endif
+
 
 #endif /* FUNC_H_ */

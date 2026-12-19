@@ -11,6 +11,8 @@
 #include "bk1088.h"
 #include "st7789.h"
 #include "mpr121.h"
+#include "eeprom.h"
+#include "enc.h"
 
 /*
 ${cross_prefix}${cross_objcopy} -O binary "${BuildArtifactFileBaseName}.elf" "${BuildArtifactFileBaseName}.bin" && ls -la | grep "${BuildArtifactFileBaseName}.*"
@@ -20,48 +22,19 @@ burn_mik32.sh radioAmur.hex
 */
 
 //------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
 
 const char *uname = "MIK32 + BK1088"; //"K1948BK018 BK1088";
 
 //------------------------------------------------------------------------------
 
-void DMA_CH1_Init(DMA_InitTypeDef *hdma);
-
-#ifdef SET_TIMER32
-	TIMER32_HandleTypeDef htimer32_1;
-#endif
-#ifdef SET_EEPROM_DATA
-	eeprom_t eeprom_data = {0};
-#endif
-
 bool key_enable = true;
 int8_t enc_acc = 0;     // Накопительный счётчик импульсов (-4 .. +4)
 volatile uint32_t btn_press_time  = 0;
 volatile uint8_t  btn_is_pressed  = 0;
-#if defined(SET_ENCODER)
-	uint16_t last_cnt = 0;
-#elif defined(SET_ENCODER_HARD)
-	#define ENCODER_MAX_COUNT 1000
-
-	Timer16_HandleTypeDef htimer16_1;
-
-	volatile int32_t encoder_turns = 0;   /* Счётчик полных оборотов (переполнений) */
-	volatile int8_t  encoder_dir   = 0;   /* Направление: +1 (вперёд), -1 (назад) */
-#endif
 
 #ifdef SET_RESTART_WDT
 	WDT_HandleTypeDef hwdt;
 	HAL_StatusTypeDef ini_wdt = HAL_OK;
-#endif
-
-#ifdef SET_EEPROM_DATA
-	HAL_EEPROM_HandleTypeDef heeprom;
-	uint32_t eeprom_buf[EEPROM_PAGE_WORDS] = {0};
-    eeprom_t *edata = (eeprom_t *)&eeprom_buf;
-    uint16_t edata_page = EDATA_PAGE;
-    uint16_t edata_addr = EDATA_PAGE * EEPROM_PAGE_WORDS * sizeof(uint32_t);
-    bool edata_empty = false;
 #endif
 
 #ifdef SET_IRQ_RDS
@@ -69,48 +42,15 @@ volatile uint8_t  btn_is_pressed  = 0;
 	uint8_t cnt_rds = 0, last_cnt_rds = 0;
 #endif
 
-#if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
-	void reinitKey();
-#endif
-
-#ifdef SET_CTRL_MP3
-	uint32_t tmr_ctrl = 0;
-	int8_t who = none_play;
-	uint16_t kc = 0;
-	uint32_t porog_time = 0;
-#endif
-
 const int8_t max_item = 3;
 int8_t item = menuNone;
 const char *all_item[] = {"Freq", "Step", "Exit"};
 
-
 //------------------------------------------------------------------------------
 
+void DMA_CH1_Init(DMA_InitTypeDef *hdma);
 
 //------------------------------------------------------------------------------
-#ifdef SET_TIMER32
-	void Timer32_1_Init(void)
-	{
-
-		htimer32_1.Instance = TIMER32_1;
-
-		// При 32 МГц: 32000 тактов = 1 мс
-		htimer32_1.Top = 32000 - 1;//-> 1 ms
-		htimer32_1.State = TIMER32_STATE_DISABLE;
-
-		// Настройка тактирования и предделителя
-		htimer32_1.Clock.Source = TIMER32_SOURCE_PRESCALER;
-		htimer32_1.Clock.Prescaler = 0; // Делитель 1
-
-		// Прямой счет и начальная маска прерываний
-		htimer32_1.CountMode = TIMER32_COUNTMODE_FORWARD;
-		htimer32_1.InterruptMask = 0;
-
-		HAL_Timer32_Init(&htimer32_1);
-	}
-#endif
-//-----------------------------------------------------------------------------
 void SystemClock_Config(void)
 {
     PCC_InitTypeDef PCC_OscInit = {0};
@@ -130,23 +70,6 @@ void SystemClock_Config(void)
     HAL_PCC_Config(&PCC_OscInit);
 }
 //------------------------------------------------------------------------------
-#ifdef SET_MPR121
-
-void irqKBD()
-{
-/**/
-	// support IRQ from MPR121 PORT0.3 на плате ELBEAR ACE-NANO
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
-
-    GPIO_InitStruct.Pin = KBD_INT_PIN;
-    GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_INPUT;
-    GPIO_InitStruct.Pull = HAL_GPIO_PULL_UP;
-    HAL_GPIO_Init(KBD_INT_PORT, &GPIO_InitStruct);
-    HAL_GPIO_InitInterruptLine(GPIO_MUX_PORT0_3_LINE_3, GPIO_INT_MODE_FALLING);
-/**/
-}
-#endif
-//------------------------------------------------------------------------------
 void GPIO_Init()
 {
     GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -163,18 +86,7 @@ void GPIO_Init()
     HAL_GPIO_Init(GPIO_2, &GPIO_InitStruct);
 
 #ifdef SET_CTRL_MP3
-    //
-    // for play/stop pin mp3 module | добавлен инвертор на транзисторе КТ3102 в режиме с открытым коллекторм !
-    GPIO_InitStruct.Pin = EMPTY_PIN_9;
-    GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_OUTPUT;
-    HAL_GPIO_Init(EMPTY_PORT0, &GPIO_InitStruct);
-    HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);//EMPTY_PORT0->SET = EMPTY_PIN_9;//set pin to HIGH -> LOW to play/stop mp3 module
-    // next and prev pins mp3 module | добавлены инверторы на транзисторах КТ3102 в режиме с открытым коллекторм !
-    GPIO_InitStruct.Pin = EMPTY_PIN_5 | EMPTY_PIN_7;
-    GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_OUTPUT;
-    HAL_GPIO_Init(EMPTY_PORT1, &GPIO_InitStruct);
-    HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5 | EMPTY_PIN_7, GPIO_PIN_LOW);//EMPTY_PORT0->SET = EMPTY_PIN_5 | EMPTY_PIN_7;//set pins to HIGH -> LOW to next&prev mp3 module
-    //
+    initCtrlPins();
 #endif
 
 #ifdef SET_ENCODER
@@ -198,83 +110,6 @@ void GPIO_Init()
     irqKBD();
 #endif
 }
-//------------------------------------------------------------------------------
-#ifdef SET_CTRL_MP3
-//
-const char *keyName(uint16_t kc)
-{
-	switch (kc) {
-		case 0x34:// '4' -> prev track
-			return "prev track";
-		case 0x36:// '6' -> next track
-			return "next track";
-		case 0x2a:// '*'
-			switch (to_mode) {
-				case FM_MODE:
-					return "mode FM";
-				case SD_MODE:
-					return "mode MP3";
-				case AM_MODE:
-					return "mode AM";
-			}
-		break;
-		case 0x23:// '#' -> stop/play
-			if (keyPlayStop)
-				return "play";
-			else
-				return "stop";
-		break;
-		case 0x37://volume--
-			return "volume--";
-		case 0x39://volume++
-			return "volume++";
-	}
-	return "???";
-}
-//
-uint32_t startPlayStop(uint32_t tm)
-{
-	HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_HIGH);//EMPTY_PORT0->OUTPUT = EMPTY_PIN_9;
-
-	who = stop_play;
-
-	return get_tmr(tm);
-}
-//------------------------------------------------------------------------------
-void stopPulse(uint8_t pin)
-{
-	switch (pin) {//set pins to 0
-		case stop_play:
-			EMPTY_PORT0->CLEAR = EMPTY_PIN_9;//HAL_GPIO_WritePin(EMPTY_PORT0, EMPTY_PIN_9, GPIO_PIN_LOW);
-		break;
-		case next_play:
-			EMPTY_PORT1->CLEAR = EMPTY_PIN_5;//HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_5, GPIO_PIN_LOW);
-		break;
-		case prev_play:
-			EMPTY_PORT1->CLEAR = EMPTY_PIN_7;//HAL_GPIO_WritePin(EMPTY_PORT1, EMPTY_PIN_7, GPIO_PIN_LOW);
-		break;
-	}
-	who = none_play;
-}
-//------------------------------------------------------------------------------
-uint32_t PlayNext(uint32_t tm)
-{
-	EMPTY_PORT1->OUTPUT = EMPTY_PIN_5;
-	who = next_play;
-
-	return get_tmr(tm);
-}
-//
-//------------------------------------------------------------------------------
-uint32_t PlayPrev(uint32_t tm)
-{
-	EMPTY_PORT1->OUTPUT = EMPTY_PIN_7;
-	who = prev_play;
-
-	return get_tmr(tm);
-}
-
-#endif
 //------------------------------------------------------------------------------
 void USART_Init(uint8_t port)
 {
@@ -318,33 +153,6 @@ void USART_Init(uint8_t port)
 
 	if (HAL_USART_Init(prt) != HAL_OK) devError |= devUART;
 }
-//------------------------------------------------------------------------------
-#ifdef SET_MPR121
-HAL_StatusTypeDef _I2C_Init(void)
-{
-    irqKBD();
-
-	hi2c.Instance = I2C_1;
-	hi2c.Init.Mode = HAL_I2C_MODE_MASTER;
-
-	hi2c.Init.DigitalFilter = I2C_DIGITALFILTER_1CLOCKCYCLES;//I2C_DIGITALFILTER_OFF;
-	hi2c.Init.AnalogFilter = I2C_ANALOGFILTER_DISABLE;
-	hi2c.Init.AutoEnd = I2C_AUTOEND_ENABLE;//DISABLE;
-
-	// Настройка частоты - 400/100 KHz
-	// HIGH : (PRESC + 1) * 31,25 ns = 312,5 * (SCLH + 1) = 1250 ns
-	// LOW  : (PRESC + 1) * 31,25 ns = 312,5 * (SCLL + 1) = 1250 ns
-	// HIGH + LOW = 1250 + 1250 = 2500 ns -> 400 KHz
-	// HIGH + LOW = 5000 + 5000 = 10000 ns > 100 KHz
-	hi2c.Clock.PRESC = 9;
-	hi2c.Clock.SCLDEL = 1;
-	hi2c.Clock.SDADEL = 1;
-	hi2c.Clock.SCLH = 3;//14 ~ 98KHz;//15 ~ 90KHz;//3 ~ 400KHz;//7 ~ 200 KHz
-	hi2c.Clock.SCLL = 3;//14 ~ 98KHz;//15 ~ 90KHz;//3 ~ 400KHz;
-
-	return HAL_I2C_Init(&hi2c);
-}
-#endif
 //------------------------------------------------------------------------------
 HAL_StatusTypeDef TSENS_Init()
 {
@@ -481,258 +289,86 @@ HAL_StatusTypeDef SPI_InitPort(void)
 }
 */
 #ifdef SET_RESTART_WDT
-HAL_StatusTypeDef InitWDT()
-{
-bool ret = false;
+	//
+	HAL_StatusTypeDef InitWDT()
+	{
+		bool ret = false;
 
-	hwdt.Instance = WDT;
-	hwdt.Init.Clock = HAL_WDT_OSC32M;//HAL_WDT_OSC32K;
-	hwdt.Init.ReloadMs = 250;
-	ret = HAL_WDT_Init(&hwdt, 1000);//WDT_TIMEOUT_DEFAULT);
-	if (ret != HAL_OK) {
-		Report(1, "HAL_WDT_Init error -> 'restart' function not support !\n");
-	} else {
-		Report(1, "HAL_WDT_Init OK -> 'restart' function support\n");
+		hwdt.Instance = WDT;
+		hwdt.Init.Clock = HAL_WDT_OSC32M;//HAL_WDT_OSC32K;
+		hwdt.Init.ReloadMs = 250;
+		ret = HAL_WDT_Init(&hwdt, 1000);//WDT_TIMEOUT_DEFAULT);
+		if (ret != HAL_OK) {
+			Report(1, "HAL_WDT_Init error -> 'restart' function not support !\n");
+		} else {
+			Report(1, "HAL_WDT_Init OK -> 'restart' function support\n");
+		}
+
+		return ret;
 	}
-
-	return ret;
-}
-void softReset(void)
-{
-	if (ini_wdt == HAL_OK) HAL_WDT_Start(&hwdt, WDT_TIMEOUT_DEFAULT);
-}
+	//
+	void softReset(void)
+	{
+		if (ini_wdt == HAL_OK) HAL_WDT_Start(&hwdt, WDT_TIMEOUT_DEFAULT);
+	}
 #else
-void softReset(void)
-{
-    // 1. Блокируем прерывания ядра, чтобы ресет прошел атомарно
-    //__asm__ volatile("csrci mstatus, 8");
+	void softReset(void)
+	{
+		// 1. Блокируем прерывания ядра, чтобы ресет прошел атомарно
+		//__asm__ volatile("csrci mstatus, 8");
 
-    // 2. Вместо прыжка на 0x80000000, прыгаем на абсолютный нуль (Аппаратный ROM-загрузчик чипа)
-    __asm__ volatile (
-    	"csrci mstatus, 8\n\t"
-        "li t0, 0x00000000\n\t"  // Загружаем адрес начала ROM
-        "li sp, 0x00084000\n\t"  // Сбрасываем указатель стека на всякий случай
-        "jr t0\n\t"              // Прыгаем в загрузчик
-    );
+		// 2. Вместо прыжка на 0x80000000, прыгаем на абсолютный нуль (Аппаратный ROM-загрузчик чипа)
+		__asm__ volatile (
+						"csrci mstatus, 8\n\t"
+						"li t0, 0x00000000\n\t"  // Загружаем адрес начала ROM
+						"li sp, 0x00084000\n\t"  // Сбрасываем указатель стека на всякий случай
+						"jr t0\n\t"              // Прыгаем в загрузчик
+		);
 
-    // Сюда процессор никогда не дойдет
-    while (1) {
-        __asm__ volatile("nop");
-    }
-}
-#endif
-//------------------------------------------------------------------------------
-#if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
-//
-void reinitKey()
-{
-	GPIO_InitTypeDef GPIO_InitStruct = {0};
-	GPIO_InitStruct.Pin  = BUTTON_KEY_PIN; // GPIO_PIN_0
-	GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_INPUT;
-	GPIO_InitStruct.Pull = HAL_GPIO_PULL_NONE;//UP;
-	HAL_GPIO_Init(BUTTON_KEY_PORT, &GPIO_InitStruct); // GPIO_1
-	HAL_GPIO_InitInterruptLine(GPIO_MUX_PORT1_0_LINE_0, GPIO_INT_MODE_CHANGE);//FALLING);
-}
-//
-	#ifdef SET_ENCODER_HARD
-		void Timer16_1_Encoder_Init(void)
-		{
-			__HAL_PCC_GPIO_0_CLK_ENABLE();
-			__HAL_PCC_TIMER16_1_CLK_ENABLE();
-
-			// Перевод P0.8 (D4 -> IN1) и P0.9 (A4 -> IN2) в альтернативную функцию таймера (функция 2)
-			GPIO_InitTypeDef GPIO_InitStruct = {0};
-			GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9;
-			GPIO_InitStruct.Mode = HAL_GPIO_MODE_TIMER_SERIAL;
-			GPIO_InitStruct.Pull = HAL_GPIO_PULL_UP; // Внутренняя подтяжка к 3.3 В для механического энкодера
-			HAL_GPIO_Init(GPIO_0, &GPIO_InitStruct);
-
-			htimer16_1.Instance = TIMER16_1;
-
-			/* Тактирование: в режиме энкодера обязательно внутреннее тактирование */
-			htimer16_1.Clock.Source = TIMER16_SOURCE_INTERNAL_SYSTEM;
-			htimer16_1.CountMode = TIMER16_COUNTMODE_INTERNAL;
-			htimer16_1.Clock.Prescaler = TIMER16_PRESCALER_1;
-
-			/* Выбор активных фронтов (BOTH = режим умножения x4, RISING/FALLING = режим x2) */
-			htimer16_1.ActiveEdge = TIMER16_ACTIVEEDGE_BOTH;
-
-			/* Обновление регистров ARR и CMP сразу после записи */
-			htimer16_1.Preload = TIMER16_PRELOAD_AFTERWRITE;
-
-			/* Программный запуск без внешнего триггера */
-			htimer16_1.Trigger.Source = TIMER16_TRIGGER_TIM1_GPIO1_9;
-			htimer16_1.Trigger.ActiveEdge = TIMER16_TRIGGER_ACTIVEEDGE_SOFTWARE;
-			htimer16_1.Trigger.TimeOut = TIMER16_TIMEOUT_DISABLE;
-
-			/* Цифровой фильтр дребезга (8 тактов частоты таймера) */
-			htimer16_1.Filter.ExternalClock = TIMER16_FILTER_8CLOCK;
-			htimer16_1.Filter.Trigger = TIMER16_FILTER_NONE;
-
-			/* Активация аппаратного режима квадратурного энкодера */
-			htimer16_1.EncoderMode = TIMER16_ENCODER_ENABLE;
-
-			/* Отключение генерации выходного ШИМ-сигнала */
-			htimer16_1.Waveform.Enable = TIMER16_WAVEFORM_GENERATION_DISABLE;
-			htimer16_1.Waveform.Polarity = TIMER16_WAVEFORM_POLARITY_NONINVERTED;
-
-			HAL_Timer16_Init(&htimer16_1);
-		}
 		//
-	#endif
-#endif
-//------------------------------------------------------------------------------
-#ifdef SET_EEPROM_DATA
-//
-void EEPROM_Init()
-{
-	heeprom.Instance = EEPROM_REGS;
-	heeprom.Mode = HAL_EEPROM_MODE_TWO_STAGE;
-	heeprom.ErrorCorrection = HAL_EEPROM_ECC_ENABLE;
-	heeprom.EnableInterrupt = HAL_EEPROM_SERR_DISABLE;
-
-	if (HAL_EEPROM_Init(&heeprom) != HAL_OK) devError |= devEEPROM;
-	HAL_EEPROM_CalculateTimings(&heeprom, OSC_SYSTEM_VALUE);
-}
-//------------------------------------------------------------------------------
-HAL_StatusTypeDef readEdata()
-{
-	HAL_StatusTypeDef ret = HAL_EEPROM_Read(&heeprom, edata_addr, eeprom_buf, EEPROM_PAGE_WORDS, EEPROM_OP_TIMEOUT);
-	if (ret != HAL_OK) devError |= devEEPROM;
-	return ret;
-}
-//------------------------------------------------------------------------------
-HAL_StatusTypeDef saveEdata()
-{
-	HAL_StatusTypeDef ret = HAL_EEPROM_Write(&heeprom, edata_addr, eeprom_buf, EEPROM_PAGE_WORDS, HAL_EEPROM_WRITE_SINGLE, EEPROM_OP_TIMEOUT);
-	if (ret != HAL_OK) devError |= devEEPROM;
-	return ret;
-}
-//------------------------------------------------------------------------------
-bool edataEmpty()
-{
-uint32_t zero = 0;
-
-	if (readEdata() == HAL_OK) {
-		for (uint8_t i = 0; i < (sizeof(eeprom_t) / sizeof(uint32_t)); i++) zero |= eeprom_buf[i];
-	} else zero = 1;
-
-	return (zero ? false : true);
-}
-//------------------------------------------------------------------------------
-void makeEdata(uint16_t freq, uint8_t dev_mode, uint8_t volume, uint8_t space, uint8_t band)
-{
-	edata->epoch = getRTC();//epoch;
-	edata->freq = freq;
-	edata->dev_mode = dev_mode;
-	edata->volume = volume;
-	edata->space = space;
-	edata->band = band;
-}
-//------------------------------------------------------------------------------
-void restoreEdata(uint16_t *freq, uint8_t *dev_mode, uint8_t *volume, uint8_t *space, uint8_t *band)
-{
-	if (epoch < edata->epoch) {
-		epoch = edata->epoch;
-		setRTC(epoch);
-	} else {
-		edata->epoch = epoch;
-		saveEdata();
-	}
-
-	*freq = edata->freq;
-	*dev_mode = edata->dev_mode;
-	*volume = edata->volume;
-	*space = edata->space;
-	*band = edata->band;
-}
-//------------------------------------------------------------------------------
-bool edataPush()
-{
-bool ret = false;
-
-	if (!edataEmpty()) { // page not empty
-		uint8_t total_word = sizeof(eeprom_t) / sizeof(uint32_t);
-		HAL_EEPROM_Erase(&heeprom, edata_addr, total_word, HAL_EEPROM_WRITE_SINGLE, EEPROM_OP_TIMEOUT);
-		if (HAL_EEPROM_Read(&heeprom, edata_addr, eeprom_buf, EEPROM_PAGE_WORDS, EEPROM_OP_TIMEOUT) == HAL_OK) {
-			if (!edataEmpty()) return ret;
+		while (1) {
+			__asm__ volatile("nop");
 		}
 	}
-	makeEdata(freq, dev_mode, volume, space, band);
-	if (saveEdata() == HAL_OK) ret = true;
-
-	return ret;
-}
-//------------------------------------------------------------------------------
-bool edataPOP(uint16_t *freq, uint8_t *dev_mode, uint8_t *volume, uint8_t *space, uint8_t *band)
-{
-bool ret = false;
-
-	if (readEdata() == HAL_OK) {
-		uint16_t f;
-		uint8_t d, v, s, b;
-		restoreEdata(&f, &d, &v, &s, &b);
-		*freq = f;
-		*dev_mode = d;
-		*volume = v;
-		*space = s;
-		*band = b;
-		ret = true;
-	}
-
-	return ret;
-}
-//------------------------------------------------------------------------------
-void prnEdata()
-{
-	edata_empty = edataEmpty();
-	if (edata_empty)
-		Report(1, "EEPROM: page %u empty\n", edata_page);
-	else
-		Report(1, "EEPROM: page %u not empty, epoch=%lu, freq=%u dev_mode=%u volume=%u space=%u band=%u\n",
-					edata_page,
-					edata->epoch, edata->freq, edata->dev_mode, edata->volume, edata->space, edata->band);edata_empty = edataEmpty();
-}
-//
 #endif
 //------------------------------------------------------------------------------
 #ifdef SET_SYS_TMR
-//
-static inline uint64_t SCR1_GetTime64(void)
-{
-uint32_t hi, lo;
+	//--------------------------------------------------------------------------
+	static inline uint64_t SCR1_GetTime64(void)
+	{
+		uint32_t hi, lo;
 
-	do {
-        hi = SCR1_TIMER->MTIMEH;
-        lo = SCR1_TIMER->MTIME;
-    } while (hi != SCR1_TIMER->MTIMEH);
+		do {
+			hi = SCR1_TIMER->MTIMEH;
+			lo = SCR1_TIMER->MTIME;
+		} while (hi != SCR1_TIMER->MTIMEH);
 
-    return ((uint64_t)hi << 32) | lo;
-}
-//
-// Вспомогательная функция безопасной записи 64-битного порога MTIMECMP
-static inline void SCR1_SetCompare64(uint64_t cmp)
-{
-    // Сначала ставим максимум в старшее слово, чтобы избежать ложного срабатывания при обновлении
-    SCR1_TIMER->MTIMECMPH = 0xFFFFFFFF;
-    SCR1_TIMER->MTIMECMP  = (uint32_t)(cmp & 0xFFFFFFFF);
-    SCR1_TIMER->MTIMECMPH = (uint32_t)(cmp >> 32);
-}
-//
-void SCR1_Timer_1ms_Init(void)
-{
-    HAL_SCR1_Timer_Init(HAL_SCR1_TIMER_CLKSRC_INTERNAL, 0);//HAL_SCR1_TIMER_CLK_HCLK, 0); // Тактирование от HCLK (32 МГц), делитель 1
+		return ((uint64_t)hi << 32) | lo;
+	}
+	//--------------------------------------------------------------------------
+	// Вспомогательная функция безопасной записи 64-битного порога MTIMECMP
+	static inline void SCR1_SetCompare64(uint64_t cmp)
+	{
+		// Сначала ставим максимум в старшее слово, чтобы избежать ложного срабатывания при обновлении
+		SCR1_TIMER->MTIMECMPH = 0xFFFFFFFF;
+		SCR1_TIMER->MTIMECMP  = (uint32_t)(cmp & 0xFFFFFFFF);
+		SCR1_TIMER->MTIMECMPH = (uint32_t)(cmp >> 32);
+	}
+	//--------------------------------------------------------------------------
+	void SCR1_Timer_1ms_Init(void)
+	{
+		HAL_SCR1_Timer_Init(HAL_SCR1_TIMER_CLKSRC_INTERNAL, 0);//HAL_SCR1_TIMER_CLK_HCLK, 0); // Тактирование от HCLK (32 МГц), делитель 1
 
-    // Устанавливаем первое срабатывание через 1 мс от текущего значения счетчика
-    uint64_t now = SCR1_GetTime64();
-    SCR1_SetCompare64(now + TIMER_TICK_1MS);
+		// Устанавливаем первое срабатывание через 1 мс от текущего значения счетчика
+		uint64_t now = SCR1_GetTime64();
+		SCR1_SetCompare64(now + TIMER_TICK_1MS);
 
-    // Разрешаем прерывание машинного таймера (бит MTIE в регистре mie)
-    set_csr(mie, MIE_MTIE);
-    HAL_IRQ_EnableInterrupts();
-}
+		// Разрешаем прерывание машинного таймера (бит MTIE в регистре mie)
+		set_csr(mie, MIE_MTIE);
+		HAL_IRQ_EnableInterrupts();
+	}
+	//--------------------------------------------------------------------------
 #endif
-//------------------------------------------------------------------------------
 //------------------------------------------------------------------------------
 int main()
 {
@@ -800,13 +436,12 @@ int main()
 
 
     setRTC(epoch);
+    LastTime = HAL_RTC_GetTime(&hrtc);
 
     sens = TSENS_Init();
     if (sens == HAL_OK) {
     	temp = ltemp = HAL_TSENS_SingleStart(&htsens, 0).value;
     }
-
-    LastTime = HAL_RTC_GetTime(&hrtc);
 
 
     char stz[32] = {0};
@@ -1406,6 +1041,10 @@ int main()
 #endif
     					Report(1, "Switch to MP3 mode OK '%s'\n", keyPlayStop ? "play" : "stop");
     					//
+    					strcpy(tps, "MP3 Mode");
+    					mkLineCenter(tps, fFont->width);
+    					ST7789_WriteString(0, getY(2, fFont->height), tps, *tFont, MAGENTA, WHITE);
+    					//
     					clrLines(last_line - 4, last_line - 2, tFont->height, WHITE);
     					strcpy(tps, "Play...");
     					mkLineCenter(tps, fFont->width);
@@ -1552,11 +1191,22 @@ int main()
     											uk_freq = strchr(str_freq, ':');
     											if (uk_freq) {
     												uk_freq++;
-    												if (strlen(uk_freq) > 2) {
+    												if (strlen(uk_freq) > 1) {
     													tmp_freq = atol(uk_freq);
     													if ((tmp_freq <= max_freq) && (tmp_freq >= min_freq)) {
-    														if (BK1088_SetFrequencyFM(tmp_freq, false)) {
-    															Report(1, "Set freq:%u.%u\n", tmp_freq / CONST_DELIT, MK_DROB(tmp_freq));
+    														uint8_t ok = 0;
+    														if (dev_mode == FM_MODE) {
+    															if (BK1088_SetFrequencyFM(tmp_freq, false)) {
+    																Report(1, "Set freq:%u.%u\n", tmp_freq / CONST_DELIT, MK_DROB(tmp_freq));
+    																ok |= 1;
+    															}
+    														} else if (dev_mode == AM_MODE) {
+    															if (BK1088_SetFrequencyAM(tmp_freq, false)) {
+    																Report(1, "Set freq:%u\n", tmp_freq);
+    																ok |= 1;
+    															}
+    														}
+    														if (ok) {
     															putEvt(rfrEvt, 0, &que);
     															putEvt(mdoneEvt, 0, &que);
     														}
@@ -1590,7 +1240,7 @@ int main()
     									}
     									mkLineCenter(tps, fFont->width);
     									ST7789_WriteString(0, getY(4, fFont->height), tps, *tFont, BLUE, WHITE);
-    								} else if (dev_mode == FM_MODE) {
+    								} else {//if (dev_mode == FM_MODE) {
     									switch (item) {
     										case menuNone:
     											clrLine(last_line, tFont->height, CYAN);
@@ -1612,7 +1262,7 @@ int main()
     							break;
     							case idx0://0x30:
     								if (!porog_time) porog_time = get_tmr(0);
-    								if (dev_mode == FM_MODE) {
+    								if (dev_mode != SD_MODE) {
     									if (set_enter) {
     										switch (item) {
     											case menuFreq:
@@ -1624,10 +1274,13 @@ int main()
     										if (on_mute) on_mute = false; else on_mute = true;
     										putEvt(muteEvt, 0, &que);
     									}
+    								} else {
+    									if (on_mute) on_mute = false; else on_mute = true;
+    									putEvt(muteEvt, 0, &que);
     								}
     							break;
     							case idx1://0x31:// '1' -> in radio mode : prev item
-    								if (dev_mode == FM_MODE) {
+    								if (dev_mode != SD_MODE) {
     									if (set_enter) {
     										switch (item) {
     											case menuFreq:
@@ -1644,7 +1297,7 @@ int main()
     								}
     							break;
     							case idx2://0x32:// '2'
-    								if (dev_mode == FM_MODE) {
+    								if (dev_mode != SD_MODE) {
     									if (set_enter) {
     										switch (item) {
     											case menuFreq:
@@ -1664,7 +1317,7 @@ int main()
     											break;
     									}
     								} else {
-    									if (dev_mode == FM_MODE) {
+    									if (dev_mode != SD_MODE) {
     										if (item == menuNone) {
     											item++;
     											if (item >= max_item) item = 0;//menuFreq;
@@ -1677,7 +1330,7 @@ int main()
     								if (item == menuNone) {
     									putEvt(prevEvt, 0, &que);
     								} else {
-    									if (dev_mode == FM_MODE) {
+    									if (dev_mode != SD_MODE) {
     										switch (item) {
     											case menuFreq:
     												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
@@ -1688,7 +1341,7 @@ int main()
     								}
     							break;
     							case idx5://0x35:
-    								if (dev_mode == FM_MODE) {
+    								if (dev_mode != SD_MODE) {
     									switch (item) {
     									case menuFreq:
     										menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
@@ -1701,7 +1354,7 @@ int main()
     								if (item == menuNone) {
     									putEvt(nextEvt, 0, &que);
     								} else {
-    									if (dev_mode == FM_MODE) {
+    									if (dev_mode != SD_MODE) {
     										switch (item) {
     											case menuFreq:
     												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
@@ -1719,7 +1372,7 @@ int main()
     										if (dev_mode != SD_MODE) putEvt(volEvt, 0, &que);
     									}
     								} else {
-    									if (dev_mode == FM_MODE) {
+    									if (dev_mode != SD_MODE) {
     										switch (item) {
     											case menuFreq:
     												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
@@ -1731,7 +1384,7 @@ int main()
     							break;
     							case idx8://0x38:
     								//if (item != menuNone) {
-    									if (dev_mode == FM_MODE) {
+    									if (dev_mode != SD_MODE) {
     										switch (item) {
     											case menuFreq:
     												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
@@ -1749,7 +1402,7 @@ int main()
     										if (dev_mode != SD_MODE) putEvt(volEvt, 0, &que);
     									}
     								} else {
-    									if (dev_mode == FM_MODE) {
+    									if (dev_mode != SD_MODE) {
     										switch (item) {
     											case menuFreq:
     												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);

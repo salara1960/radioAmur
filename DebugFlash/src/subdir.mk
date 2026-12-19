@@ -4,7 +4,10 @@
 
 # Add inputs and outputs from these tool invocations to the build variables 
 C_SRCS += \
+../src/air.c \
 ../src/bk1088.c \
+../src/eeprom.c \
+../src/enc.c \
 ../src/fonts.c \
 ../src/func.c \
 ../src/main.c \
@@ -12,7 +15,10 @@ C_SRCS += \
 ../src/st7789.c 
 
 OBJS += \
+./src/air.o \
 ./src/bk1088.o \
+./src/eeprom.o \
+./src/enc.o \
 ./src/fonts.o \
 ./src/func.o \
 ./src/main.o \
@@ -20,7 +26,10 @@ OBJS += \
 ./src/st7789.o 
 
 C_DEPS += \
+./src/air.d \
 ./src/bk1088.d \
+./src/eeprom.d \
+./src/enc.d \
 ./src/fonts.d \
 ./src/func.d \
 ./src/main.d \

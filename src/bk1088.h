@@ -10,11 +10,12 @@
 
 #include "func.h"
 
-
+/*
 #define FM_MODE 0
 #define SD_MODE 1
 #define AM_MODE 2
 #define MAX_MODE 3
+*/
 
 #define LINE_IN1 0
 #define LINE_IN2 1

@@ -186,16 +186,69 @@
 	#define TOU_THRESH	0x0F
 	#define	REL_THRESH	0x0A
 
+	#define KBD_INT_PIN  GPIO_PIN_3
+	#define KBD_INT_PORT GPIO_0
+
+	#define START_STOP_PULSE 300
+	#define VOLUME_PULSE    1600
+	#define POROG_MAX       1200
+
+	#define EMPTY_PORT1  GPIO_1
+	#define EMPTY_PIN_5  GPIO_PIN_5 // PORT1.5
+	#define EMPTY_PIN_7  GPIO_PIN_7 // PORT1.7
+
+	#define EMPTY_PORT0  GPIO_0
+	#define EMPTY_PIN_9  GPIO_PIN_9
+
+	enum {
+		none_play = -1,
+		stop_play,
+		next_play,
+		prev_play,
+	};
+
+//------------------------------------------------------------------------------
+
+	//extern uint8_t dev_mode;
+	extern uint8_t to_mode;
+
+	extern I2C_HandleTypeDef *portKBD;
+	extern uint8_t cntKBD;
+	extern volatile uint16_t kbdCode;
+	extern volatile uint16_t kbdPress;
+	extern volatile uint32_t kbdCnt;
+	extern uint8_t kbdRdy;
+
+	extern bool kbdPresent;
+	extern bool kbdInitOk;
+	extern int16_t kbdAddr;
+	extern bool kbdEnable;
+
+//------------------------------------------------------------------------------
+
+extern uint32_t tmr_ctrl;
+extern int8_t who;
+extern uint16_t kc;
+extern uint32_t porog_time;
+
 //------------------------------------------------------------------------------------------
 
-
-//------------------------------------------------------------------------------------------
+HAL_StatusTypeDef _I2C_Init(void);
+void irqKBD();
+void chkErrKBD(HAL_StatusTypeDef ret);
 
 void kbdWriteRegs(uint8_t reg, uint8_t *data, size_t len);
 void kbdReadRegs(uint8_t reg, uint8_t *data, size_t len);
 bool KBD_getAddr(int16_t *addr);
 bool kbdInit();
 uint16_t kbd_get_touch();
+
+void initCtrlPins();
+const char *keyName(uint16_t kc);
+uint32_t startPlayStop(uint32_t tm);
+void stopPulse(uint8_t pin);
+uint32_t PlayNext(uint32_t tm);
+uint32_t PlayPrev(uint32_t tm);
 
 //------------------------------------------------------------------------------------------
 
