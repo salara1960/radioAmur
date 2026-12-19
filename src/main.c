@@ -469,7 +469,12 @@ int main()
     EEPROM_Init();
 
     if (!edataEmpty()) { // page not empty -> restore radio data from EEPROM
-    	if (edataPOP(&freq, &dev_mode, &volume, &space, &band)) prnEdata();
+    	if (edataPOP(&freq, &dev_mode, &volume, &space, &band)) {
+    		prnEdata();
+    		save_freq = freq;
+    		save_space = space;
+    		save_band = band;
+    	}
     }
 #endif
 
@@ -556,7 +561,7 @@ int main()
 #endif
     if (BK1088_PowerUp()) {
     	BK1088_ReadRegister_BitBang(reg, &radio_id);
-    	Report(1, "Radio chip ID : 0x%04X\n", radio_id);
+    	Report(1, "Radio chip ID : 0x%04X -> '%s'\n", radio_id, (radio_id == 0x1080) ? "BK1088" : "Unknown");
     	HAL_DelayMs(50);
     	if (BK1088_Radio_Init(band, volume, space)) {
 #ifdef SET_IRQ_RDS
@@ -566,7 +571,7 @@ int main()
     			Report(1, "RDS not set !\n");
     		}
 #endif
-    		HAL_DelayMs(50);
+    		HAL_DelayMs(100);
     		if (dev_mode != SD_MODE) {
     			putEvt(rfEvt, 0, &que);
     		} else {
@@ -980,17 +985,20 @@ int main()
 #ifdef SET_IRQ_RDS
     				if (readRDS(&pack[0])) {
     					//rds_t *rds = (rds_t *)&pack;
+    					static uint32_t rds_count = 0;
     					cnt_rds = rdsCount();
+    					rds_count++;
     					if (cnt_rds != last_cnt_rds) {
     						last_cnt_rds = cnt_rds;
-    						Report(1, "RDS_PACK[%u]: 0x%04X 0x%04X 0x%04X 0x%04X\n", cnt_rds, pack[0], pack[1], pack[2], pack[3]);
+    						Report(1, "RDS_PACK[%lu]: cnt=%u 0x%04X 0x%04X 0x%04X 0x%04X\n", rds_count, cnt_rds, pack[0], pack[1], pack[2], pack[3]);
     						if (item == menuNone) {
     							clrLine(last_line, tFont->height, BLACK);
-    							sprintf(tps, "RDS: %u\n", cnt_rds);
+    							sprintf(tps, "RDS[%lu]: %u\n", rds_count, cnt_rds);
     							mkLineCenter(tps, tFont->width);
     							ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
     						}
     					}
+    					memset(pack, 0, sizeof(pack));
     				}
 #endif
     			break;
@@ -1595,7 +1603,7 @@ void trap_handler()
 	if (EPIC_CHECK_GPIO_IRQ()) {
 #ifdef SET_IRQ_RDS
 		if (HAL_GPIO_LineInterruptState(GPIO_LINE_2)) {// - PORT0.10
-			if (rds_enable && (dev_mode != SD_MODE)) putEvt(rdsEvt, 0, &que);
+			if (rds_enable && (dev_mode == FM_MODE)) putEvt(rdsEvt, 0, &que);
 			yes = true;
 		}// else
 #endif
