@@ -31,6 +31,7 @@ uint16_t min_freq = 6400, max_freq = 10800;//for FM band=0
 const char *typeName[] = {"FM", "MP3", "AM"};
 uint8_t rds_done = false;
 uint8_t rds_buf[8] = {0};
+bool rds_on = true;
 
 //------------------------------------------------------------------------------
 
@@ -296,6 +297,7 @@ uint8_t BK1088_PowerUp(void)
 
     register2.bit.DISABLE = 0;
     register2.bit.ENABLE = 1;
+    register2.bit.STEREO = 1;
     Soft_I2C_Start();
         if (!Soft_I2C_WriteByte(BK1088_I2C_ADDR)) { Soft_I2C_Stop(); return 0; } // Адрес записи
         if (!Soft_I2C_WriteByte(POWER_CONF_REG << 1)) { Soft_I2C_Stop(); return 0; } // Регистр 0x02
@@ -941,6 +943,11 @@ void prnReg(uint8_t reg)
 			Report(1, "REG%u[0x%04X]\n\tSMUTER=%u\n\tSMUTEA=%u\n\tCLKSEL=%u\n\tSKSNR=%u\n\tSKCNT=%u\n",
 					  reg, register6.word, register6.bit.SMUTER, register6.bit.SMUTEA, register6.bit.CLKSEL, register6.bit.SKSNR, register6.bit.SKCNT);
 		break;
+		case 7:
+			Report(1, "REG%u[0x%04X]\n\tLINE_IN=%u\n\tSWITCH=%u\n\tMODE=%u\n\tSIQ=%u\n\tIMPEN=%u\n\tBPDE=%u\n\tIMPTH=%u\n\tSTGAIN=%u\n\tFMGAIN=%u\n",
+					reg, register7.word, register7.bit.LINE_IN, register7.bit.SWITCH, register7.bit.MODE, register7.bit.SIQ,
+					register7.bit.IMPEN, register7.bit.BPDE, register7.bit.IMPTH, register7.bit.STGAIN,register7.bit.FMGAIN);
+		break;
 		case 10:
 			Report(1, "REG%u[0x%04X]\n\tRDSR=%u\n\tSTC=%u\n\tSF_BL=%u\n\tAFCRL=%u\n\tCNTIMP=%u\n\tST=%u\n\tRSSI=%u\n",
 					  reg, register10.word, register10.bit.RDSR, register10.bit.STC, register10.bit.SF_BL,
@@ -1044,6 +1051,18 @@ uint8_t BK1088E_SetLineIn(uint8_t line_in)//uint8_t vol)// 0..31
  */
 uint8_t BK1088E_SetFMMode(void)
 {
+	//------------------------------------------------------------------
+	if (!BK1088_ReadRegister_BitBang(POWER_CONF_REG, &register2.word)) {
+		devError |= devRF;
+		return 0;
+	}
+	register2.bit.MONO = 0;
+	register2.bit.STEREO = 1;
+	if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, register2.word)) {
+		devError |= devRF;
+		return 0;
+	}
+	//------------------------------------------------------------------
     if (!BK1088_ReadRegister_BitBang(TEST1_REG, &register7.word)) {
     	devError |= devRF;
     	return 0;
@@ -1117,6 +1136,19 @@ uint8_t space_bits = 3;//(step_khz == 10) ? 0x03 : 0x01; // 0x01 = 5 кГц, 0x0
 	    	devError |= devRF;
 	    	return 0;
 	}
+
+	//------------------------------------------------------------------
+	if (!BK1088_ReadRegister_BitBang(POWER_CONF_REG, &register2.word)) {
+		devError |= devRF;
+		return 0;
+	}
+	register2.bit.MONO = 1;
+	register2.bit.STEREO = 0;
+	if (!BK1088_WriteRegister_BitBang(POWER_CONF_REG, register2.word)) {
+		devError |= devRF;
+		return 0;
+	}
+	//------------------------------------------------------------------
 
 	//---------   включаем режим AM  --------------------
     if (!BK1088_ReadRegister_BitBang(TEST1_REG, &register7.word)) {

@@ -346,6 +346,7 @@ extern char errFunc[80];
 extern uint16_t min_freq, max_freq;
 extern uint8_t rds_done;
 extern uint8_t rds_buf[8];
+extern bool rds_on;
 //------------------------------------------------------------------------------
 extern void Report(const uint8_t addTime, const char *fmt, ...);
 

@@ -52,6 +52,8 @@
 //#define SET_ENCODER
 #define SET_CTRL_MP3
 //#define SET_FM_SCAN
+#define SET_DCF77
+
 
 
 #define FM_MODE 0
@@ -90,6 +92,50 @@
 	#define SET_INT_SEC
 #endif
 
+
+#ifdef SET_DCF77
+	#define DCF77_PORT  GPIO_0
+	#define DCF77_PIN   GPIO_PIN_8
+	/* Настройка полярности сигнала:
+	 * 0 — активный высокий импульс (100 мс = '0', 200 мс = '1')
+	 * 1 — инверсный выход (провал в ноль на 100/200 мс) */
+	#define DCF_INVERTED_SIGNAL     1//0
+
+	/* Частота тактирования ядра (32 МГц по умолчанию) */
+	#define SYSTEM_FREQ_HZ          32000000UL
+
+	typedef struct {
+	    uint8_t minute;
+	    uint8_t hour;
+	    uint8_t day;
+	    uint8_t weekday;    /* 1 = Пн ... 7 = Вс */
+	    uint8_t month;
+	    uint8_t year;       /* 00..99 (2000 + year) */
+	    bool is_cest;       /* true = летнее время в Европе (UTC+2), false = зимнее (UTC+1) */
+	    bool valid;
+	} dcf77_time_t;
+
+	extern volatile uint8_t dcf_bits[60];
+	extern volatile uint8_t bit_index;
+	extern volatile uint32_t last_edge_ms;
+	extern volatile uint32_t pulse_start_ms;
+	extern volatile bool frame_ready;
+	extern volatile uint32_t last_width_ms;
+	extern volatile bool new_bit_ready;
+
+	extern volatile uint32_t raw_dur_ms;
+	extern volatile uint8_t  raw_level;
+	extern volatile bool     raw_event;
+
+	extern volatile uint32_t valid_low_start;
+	extern volatile uint32_t last_pulse_start;
+
+	extern dcf77_time_t current_time;
+
+	//uint32_t getMS();
+	bool decode_dcf77_frame(dcf77_time_t *out);
+
+#endif
 //------------------------------------------------------------------------------
 
 enum {

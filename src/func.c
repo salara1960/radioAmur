@@ -25,7 +25,8 @@ uint8_t rx_pointer = 0;
 
 RTC_HandleTypeDef hrtc;
 
-uint32_t epoch = 1797670799;//1797586230;//1797516099;//1797416599;//1797235399;
+uint32_t epoch = 1798129140;
+//1797938540;//1797849188;//1797670799;//1797586230;//1797516099;//1797416599;//1797235399;
 //1797073599;//1796984099;//1796830399;//1796804299;//1796745499;//1796633379;//1796312899;
 //1796056999;//1795863299;//1795772699;//1795527199;//1795194099;//1795161899;
 //1795020004;//1794933399;//1794826799;//1794762099;//1794565399;//1794504699;
@@ -78,6 +79,25 @@ DMA_ChannelHandleTypeDef hdma_ch1;
 	TIMER32_HandleTypeDef htimer32_1;
 #endif
 
+
+#ifdef SET_DCF77
+	volatile uint8_t dcf_bits[60];
+	volatile uint8_t bit_index = 0;
+	volatile uint32_t last_edge_ms = 0;
+	volatile uint32_t pulse_start_ms = 0;
+	volatile bool frame_ready = false;
+	volatile uint32_t last_width_ms  = 0;
+	volatile bool new_bit_ready = false;
+
+	volatile uint32_t raw_dur_ms = 0;
+	volatile uint8_t  raw_level  = 0;
+	volatile bool     raw_event  = false;
+
+	volatile uint32_t valid_low_start  = 0;
+	volatile uint32_t last_pulse_start = 0;
+
+	dcf77_time_t current_time = {0};
+#endif
 //-----------------------------------------------------------------------------
 //      Функция преобразует hex-строку в бинарное число типа uint32_t
 //
@@ -108,6 +128,109 @@ uint32_t dword, ret = 0;
 
 	return ret;
 }
+//------------------------------------------------------------------------------
+#ifdef SET_DCF77
+/*
+static inline uint32_t millis()
+{
+	uint32_t ticks = HAL_Time_SCR1TIM_Millis();//uint64_t ticks = HAL_SCR1_Timer_GetTime();
+
+	return (uint32_t)(ticks / (SYSTEM_FREQ_HZ / 1000UL));
+}
+uint32_t getMS()
+{
+	return millis();
+}
+*/
+static bool check_parity(const volatile uint8_t *bits, uint8_t start, uint8_t end, uint8_t parity_bit)
+{
+    uint8_t ones = 0;
+    for (uint8_t i = start; i <= end; i++) ones += (bits[i] & 1U);
+
+    return ((ones % 2U) == (parity_bit & 1U));
+}
+//
+// Перевод BCD-формата DCF77 в обычное число
+uint8_t decode_bcd(const volatile uint8_t *bits, uint8_t start, uint8_t len)
+{
+    static const uint8_t weights[8] = {1, 2, 4, 8, 10, 20, 40, 80};
+    uint8_t val = 0;
+    for (uint8_t i = 0; i < len; i++) {
+        if (bits[start + i]) val += weights[i];
+    }
+
+    return val;
+}
+//
+// Проверка високосного года
+static bool is_leap_year(uint16_t full_year)
+{
+    return ((full_year % 4U == 0U) && (full_year % 100U != 0U)) || (full_year % 400U == 0U);
+}
+//
+// Пересчёт из европейского времени (CET/CEST) в постоянный UTC+2
+static void convert_to_utc2(dcf77_time_t *t)
+{
+    // Если в Европе уже действует летнее время CEST (UTC+2), сдвиг равен 0.
+    // Если действует зимнее время CET (UTC+1), прибавляем +1 час
+    if (t->is_cest) return;
+
+    static const uint8_t days_in_month[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+    t->hour++;
+    if (t->hour >= 24) {
+    	t->hour = 0;
+    	t->day++;
+    	t->weekday = (t->weekday % 7U) + 1U;
+
+    	uint8_t max_days = days_in_month[t->month - 1];
+    	if (t->month == 2 && is_leap_year(2000U + t->year)) max_days = 29;
+
+    	if (t->day > max_days) {
+    		t->day = 1;
+    		t->month++;
+    		if (t->month > 12) {
+    			t->month = 1;
+    			t->year = (t->year + 1U) % 100U;
+    		}
+    	}
+    }
+}
+//
+/* Декодирование полного кадра из 59 бит */
+bool decode_dcf77_frame(dcf77_time_t *out)
+{
+    /* Бит 0 всегда 0, бит 20 (начало времени) всегда 1 */
+    if (dcf_bits[0] != 0 || dcf_bits[20] != 1) {
+        return false;
+    }
+
+    /* Проверка битов чётности: минуты (21..27 + P1=28), часы (29..34 + P2=35), дата (36..57 + P3=58) */
+    if (!check_parity(dcf_bits, 21, 27, dcf_bits[28])) return false;
+    if (!check_parity(dcf_bits, 29, 34, dcf_bits[35])) return false;
+    if (!check_parity(dcf_bits, 36, 57, dcf_bits[58])) return false;
+
+    dcf77_time_t tmp;
+    tmp.is_cest = (dcf_bits[17] == 1);
+    tmp.minute  = decode_bcd(dcf_bits, 21, 7);
+    tmp.hour    = decode_bcd(dcf_bits, 29, 6);
+    tmp.day     = decode_bcd(dcf_bits, 36, 6);
+    tmp.weekday = decode_bcd(dcf_bits, 42, 3);
+    tmp.month   = decode_bcd(dcf_bits, 45, 5);
+    tmp.year    = decode_bcd(dcf_bits, 50, 8);
+
+    if (tmp.minute > 59 || tmp.hour > 23 || tmp.day < 1 || tmp.day > 31 || tmp.month < 1 || tmp.month > 12) {
+        return false;
+    }
+
+    convert_to_utc2(&tmp);
+    tmp.valid = true;
+    *out = tmp;
+
+    return true;
+}
+//
+#endif
 //------------------------------------------------------------------------------
 uint32_t get_varta()
 {

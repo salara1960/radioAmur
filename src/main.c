@@ -106,6 +106,17 @@ void GPIO_Init()
     HAL_GPIO_InitInterruptLine(GPIO_MUX_PORT0_10_LINE_2, GPIO_INT_MODE_FALLING);//GPIO_INT_MODE_CHANGE);
 #endif
 
+#ifdef SET_DCF77
+    //GPIO_InitTypeDef GPIO_InitStruct = {0};
+    GPIO_InitStruct.Pin = DCF77_PIN;
+    GPIO_InitStruct.Mode = HAL_GPIO_MODE_GPIO_INPUT;
+    GPIO_InitStruct.Pull = HAL_GPIO_PULL_UP;
+    HAL_GPIO_Init(DCF77_PORT, &GPIO_InitStruct);
+
+    // Настройка линии прерываний GPIO_LINE_0 на PORT 0.8 по обоим фронтам (CHANGE)
+    HAL_GPIO_InitInterruptLine(GPIO_MUX_PORT0_8_LINE_0, GPIO_INT_MODE_CHANGE);
+#endif
+
 #ifdef SET_MPR121
     irqKBD();
 #endif
@@ -416,7 +427,7 @@ int main()
 #endif
 
     HAL_EPIC_MaskLevelSet(lmask);
-#if defined(SET_IRQ_RDS) || defined(SET_ENCODER) || defined(SET_MPR121)
+#if defined(SET_IRQ_RDS) || defined(SET_ENCODER) || defined(SET_MPR121) || defined(SET_DCF77)
     HAL_EPIC_MaskEdgeSet(HAL_EPIC_GPIO_IRQ_MASK);
 #endif
     HAL_IRQ_EnableInterrupts();
@@ -461,6 +472,9 @@ int main()
 #endif
 #ifdef SET_EEPROM_DATA
     Report(0, "\n\tUse EEPROM page #%u (%u bytes) for starting data", edata_page, sizeof(eeprom_t));
+#endif
+#ifdef SET_DCF77
+    Report(0, "\n\tDCF77 (RC8000) receiver started on PORT 0.8");
 #endif
     Report(0, "\n");
 
@@ -523,10 +537,12 @@ int main()
     	Report(1, "Error while init SPI port\n");
     }
 
-    /*while (HAL_USART_RXNE_ReadFlag(logPort)) {
+    /**/
+    while (HAL_USART_RXNE_ReadFlag(logPort)) {
     	HAL_USART_ReadByte(logPort);
-    	HAL_DelayMs(1);
-    }*/
+    	HAL_DelayUs(250);
+    }
+    /**/
 
 #ifdef SET_CTRL_MP3
     HAL_DelayMs(500);
@@ -564,6 +580,7 @@ int main()
     	Report(1, "Radio chip ID : 0x%04X -> '%s'\n", radio_id, (radio_id == 0x1080) ? "BK1088" : "Unknown");
     	HAL_DelayMs(50);
     	if (BK1088_Radio_Init(band, volume, space)) {
+    		rdsOnOff(rds_on);
 #ifdef SET_IRQ_RDS
     		if (checkRDS()) {
     			readRDS(&pack[0]);
@@ -571,11 +588,17 @@ int main()
     			Report(1, "RDS not set !\n");
     		}
 #endif
-    		HAL_DelayMs(100);
-    		if (dev_mode != SD_MODE) {
-    			putEvt(rfEvt, 0, &que);
-    		} else {
-    			putEvt(mp3Evt, 0, &que);
+    		HAL_DelayMs(150);
+    		switch (dev_mode) {
+    			case FM_MODE:
+    				putEvt(rfEvt, 0, &que);
+    			break;
+    			case AM_MODE:
+    				putEvt(amEvt, 0, &que);
+    			break;
+    			case SD_MODE:
+    				putEvt(mp3Evt, 0, &que);
+    			break;
     		}
 #ifdef SET_IRQ_RDS
     		rds_enable = true;
@@ -602,8 +625,48 @@ int main()
     //
     memset(rx_buf, 0, BUFFER_LENGTH);
     rx_pointer = 0;
+    //
+#ifdef SET_DCF77
+    uint8_t prev_bit_count = 0;
+#endif
 
     while (1) {
+
+#ifdef SET_DCF77
+    	/*if (raw_event) {
+    		raw_event = false;
+    		Report(1, "LVL=%d : %lu ms\n", raw_level, raw_dur_ms);
+    	}*/
+
+    	if (new_bit_ready) {
+    		new_bit_ready = false;
+    		if (bit_index > 0) Report(1, "Bit %02d = %d (%lu ms)\n", bit_index - 1, dcf_bits[bit_index - 1], last_width_ms);
+    	}
+    	if (frame_ready) {// Обработка завершённого минутного кадра
+    		frame_ready = false;
+    		if (decode_dcf77_frame(&current_time)) {
+    			Report(1, "[SYNC OK] Current Time (UTC+2): %02d:%02d:00  %02d.%02d.20%02d\n",
+    					current_time.hour,
+						current_time.minute,
+						current_time.day,
+						current_time.month,
+						current_time.year);
+    			//
+    			int dln = sprintf(tps, "%02d:%02d %02d.%02d.%02d",
+    						current_time.hour,
+							current_time.minute,
+							current_time.day,
+							current_time.month,
+							current_time.year);
+    			uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
+    			ST7789_WriteString(x, 1, screen, *tFont, GREEN, WHITE);
+    			//
+    		} else {
+    	    	Report(1, "[SYNC ERR] Parity or frame error, waiting next minute...\n");
+    		}
+    	}
+
+#endif
 
 //#ifndef SET_INT_SEC
     	if (!rstFlag) {
@@ -899,13 +962,21 @@ int main()
     			}
     			break;
     			case nextEvt:
-    				if (dev_mode == FM_MODE) {
+    				if (dev_mode != SD_MODE) {
     					uint16_t fr = freq;
     					if (++fr <= max_freq) {
-    						if (BK1088_SetFrequencyFM(fr, false)) {
-    							Report(1, "Set freq:%u.%u\n", fr / CONST_DELIT, MK_DROB(fr));
-    							putEvt(rfrEvt, 0, &que);
+    						uint8_t rt = 0;
+    						switch (dev_mode) {
+    							case FM_MODE:
+    								rt = BK1088_SetFrequencyFM(fr, false);
+    								if (rt) Report(1, "Set freq:%u.%u MHz\n", fr / CONST_DELIT, MK_DROB(fr));
+    							break;
+    							case AM_MODE:
+    								rt = BK1088_SetFrequencyAM(fr, false);
+    								if (rt) Report(1, "Set freq:%u KHz\n", fr);
+    							break;
     						}
+    						if (rt) putEvt(rfrEvt, 0, &que);
     					}
     				} else if (dev_mode == SD_MODE) {
 #ifdef SET_CTRL_MP3
@@ -915,13 +986,21 @@ int main()
     				}
     			break;
     			case prevEvt:
-    				if (dev_mode == FM_MODE) {
+    				if (dev_mode != SD_MODE) {
     					uint16_t fr = freq;
     					if (--fr >= min_freq) {
-    						if (BK1088_SetFrequencyFM(fr, false)) {
-    							Report(1, "Set freq:%u.%u\n", fr / CONST_DELIT, MK_DROB(fr));
-    							putEvt(rfrEvt, 0, &que);
+    						uint8_t rt = 0;
+    						switch (dev_mode) {
+    							case FM_MODE:
+    								rt = BK1088_SetFrequencyFM(fr, false);
+    								if (rt) Report(1, "Set freq:%u.%u MHz\n", fr / CONST_DELIT, MK_DROB(fr));
+    							break;
+    							case AM_MODE:
+    								rt = BK1088_SetFrequencyAM(fr, false);
+    								if (rt) Report(1, "Set freq:%u KHz\n", fr);
+    							break;
     						}
+    						if (rt) putEvt(rfrEvt, 0, &que);
     					}
     				} else if (dev_mode == SD_MODE) {
 #ifdef SET_CTRL_MP3
@@ -978,7 +1057,14 @@ int main()
     				strcpy(tps, "Restarting...");
     				mkLineCenter(tps, fFont->width);
     				ST7789_WriteString(0, getY(last_line >> 1, fFont->height), tps, *tFont, RED, WHITE);
-
+#ifdef SET_CTRL_MP3
+    				if (!keyPlayStop) {
+    					startPlayStop(START_STOP_PULSE);
+    					HAL_DelayMs(START_STOP_PULSE);
+    					stopPulse(who);
+    					keyPlayStop = true;
+    				}
+#endif
     				softReset();
     			break;
     			case rdsEvt:
@@ -1034,6 +1120,7 @@ int main()
 #endif
     			break;
     			case mp3Evt:
+    				//rds_on = false; rdsOnOff(rds_on);
     				if (!BK1088E_SetLineIn(LINE_IN1)) {
     					Report(1, "Error switch to MP3 mode\n");
     				} else {
@@ -1062,6 +1149,7 @@ int main()
     				}
     			break;
     			case rfEvt://return to radio mode (FM/AM)
+    				//rds_on = true; rdsOnOff(rds_on);
     				if (!BK1088E_SetFMMode()) {
     					Report(1, "Error switch to RADIO mode\n");
     				} else {
@@ -1083,6 +1171,7 @@ int main()
     			break;
     			case amEvt:
     			{
+    				//rds_on = false; rdsOnOff(rds_on);
     				bool yes = true;
     				if (dev_mode == SD_MODE) {
     					if (!BK1088E_SwitchToRadio()) {
@@ -1563,7 +1652,7 @@ void trap_handler()
 
 	if (mcause == (0x80000000UL | 11)) {// Обработка всех остальных внешних прерываний от контроллера EPIC (код 11 -> 0x8000000B)
 
-	bool yes = false;
+	//bool yes = false;
 #ifdef SET_TIMER32
 	if (EPIC_CHECK_TIMER32_1()) {
         if (TIMER32_1->INT_FLAGS & TIMER32_INT_OVERFLOW_M) {
@@ -1601,12 +1690,13 @@ void trap_handler()
     }
 #endif
 	if (EPIC_CHECK_GPIO_IRQ()) {
+		uint32_t lines = GPIO_IRQ->INTERRUPT;
 #ifdef SET_IRQ_RDS
 		if (HAL_GPIO_LineInterruptState(GPIO_LINE_2)) {// - PORT0.10
 			if (rds_enable && (dev_mode == FM_MODE)) putEvt(rdsEvt, 0, &que);
-			yes = true;
-		}// else
+		}
 #endif
+
 #ifdef SET_ENCODER
 		if (HAL_GPIO_LineInterruptState(GPIO_LINE_4)) {// Спад на D3 (CLK)
 			uint32_t level = HAL_GPIO_ReadPin(ENC_PORT, ENC_CLK_PIN);//PORT0.0
@@ -1623,7 +1713,6 @@ void trap_handler()
 					putEvt(encEvt, level, &que);  // 2 импульса влево -> одно событие
 				}
 			}
-			yes = true;
 		}
 #endif
 #if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
@@ -1637,22 +1726,61 @@ void trap_handler()
 				btn_is_pressed = 0;
 				putEvt(keyEvt, get_tmr(0) - btn_press_time, &que); // Длинное удержание (в логе: 5347 мс)
 			}
-			yes = true;
 		}
 #endif
 #ifdef SET_MPR121
 		if (HAL_GPIO_LineInterruptState(GPIO_LINE_3)) {//D9* - PORT0.3
-			if (kbdEnable) {
-				putEvt(kbdEvt, 0, &que);
-			}
-			yes = true;
+			if (kbdEnable) putEvt(kbdEvt, 0, &que);
 		}
 #endif
-		if (yes) {
-			HAL_GPIO_ClearInterrupts();
-			HAL_EPIC_Clear(HAL_EPIC_GPIO_IRQ_MASK);
+#ifdef SET_DCF77
+		// Проверяем срабатывание линии 0 (на неё заведён PORT 0.8)
+		if (HAL_GPIO_LineInterruptState(GPIO_LINE_0)) {
+			uint32_t now = get_varta();//millis();
+			GPIO_PinState level = HAL_GPIO_ReadPin(DCF77_PORT, DCF77_PIN);
+			if (level == GPIO_PIN_LOW) {
+				/* Начало провала в 0 (полезный импульс) */
+				/* Если это не микро-дребезг после недавнего фронта */
+				if ((now - last_edge_ms) > 15 || valid_low_start == 0) {
+					valid_low_start = now;
+				}
+			} else {
+				/* Возврат в 1 (конец провала в 0) */
+				uint32_t low_width = now - valid_low_start;
+
+				/* Если провал длился меньше 15 мс — это дребезг, игнорируем его */
+				if (low_width >= 15) {
+					if (low_width >= 55 && low_width <= 270) {
+						if (last_pulse_start != 0) {
+							uint32_t gap = valid_low_start - last_pulse_start;
+
+							/* Пауза ~1800-2200 мс = маркер новой минуты */
+							if (gap >= 1750 && gap <= 2250) {
+								if (bit_index == 59) {
+									frame_ready = true;
+								}
+								bit_index = 0;
+							} else if (gap > 2250) {
+								bit_index = 0;
+							}
+						}
+
+						if (bit_index < 59) {
+							dcf_bits[bit_index++] = (low_width >= 145) ? 1 : 0;
+							last_width_ms = low_width;
+							new_bit_ready = true;
+						}
+						last_pulse_start = valid_low_start;
+					}
+					valid_low_start = 0;
+				}
+			}
+			last_edge_ms = now;
 		}
-	}// else
+#endif
+		GPIO_IRQ->CLEAR = lines;//HAL_GPIO_ClearInterrupts();
+		HAL_EPIC_Clear(HAL_EPIC_GPIO_IRQ_MASK);
+	}
 	if (EPIC_CHECK_UART_0()) {
         if (HAL_USART_RXNE_ReadFlag(logPort)) {
         	char ch = HAL_USART_ReadByte(logPort);
