@@ -22,7 +22,7 @@ uint16_t freq = DEF_FM_FREQ;
 uint16_t save_freq = DEF_FM_FREQ;
 
 uint16_t amfreq = DEF_AM_FREQ;
-uint8_t amband = 3;//03: MW 522~1710e3
+uint8_t amband = 2;//03: MW 522~1710e3
 uint8_t amspace = 1;//1KHz
 uint8_t rssi = 0, last_rssi = 0;
 
@@ -33,6 +33,13 @@ uint8_t rds_done = false;
 uint8_t rds_buf[8] = {0};
 bool rds_on = true;
 
+#ifdef SET_BFO
+	TIMER32_HandleTypeDef htimer32_bfo;
+	TIMER32_CHANNEL_HandleTypeDef htimer32_ch_bfo;
+	uint8_t bfo_initialized = 0;
+	uint8_t  bfo_active = 0;
+	uint32_t bfo_top    = 702; // Стартовое значение (~45.5 кГц)
+#endif
 //------------------------------------------------------------------------------
 
 static bk_reg2 register2 = {0};
@@ -1315,5 +1322,97 @@ uint16_t channel = freq_khz / step_khz;
 }
 */
 //------------------------------------------------------------------------------
+#ifdef SET_BFO
 
+	// Установка точного значения регистра TOP для TIMER32_1 (32 МГц)
+	// top - значение делителя (частота = 32000000 / (top + 1))
+	// При top = 0 — остановка BFO
+	void MIK32_BFO_SetTop(uint32_t top) {
+	    if (!top) {
+	        if (bfo_initialized) {
+	            HAL_Timer32_Stop(&htimer32_bfo);
+	            HAL_Timer32_Channel_Disable(&htimer32_ch_bfo);
+	        }
+	        Report(1, "[BFO] Stopped\n");
+	        return;
+	    }
+
+	    if (!bfo_initialized) {
+	        __HAL_PCC_GPIO_0_CLK_ENABLE();
+	        GPIO_InitTypeDef GPIO_InitStruct = {0};
+	        GPIO_InitStruct.Pin = GPIO_PIN_0; // PORT0_0 (TIMER32_1_CH1)
+	        GPIO_InitStruct.Mode = HAL_GPIO_MODE_TIMER_SERIAL;
+	        GPIO_InitStruct.Pull = HAL_GPIO_PULL_NONE;
+	        HAL_GPIO_Init(GPIO_0, &GPIO_InitStruct);
+
+	        htimer32_bfo.Instance = TIMER32_1;
+	        htimer32_bfo.Top = top;
+	        htimer32_bfo.Clock.Source = TIMER32_SOURCE_PRESCALER;
+	        htimer32_bfo.Clock.Prescaler = 0; // 32 МГц
+	        htimer32_bfo.CountMode = TIMER32_COUNTMODE_FORWARD;
+	        HAL_Timer32_Init(&htimer32_bfo);
+
+	        htimer32_ch_bfo.TimerInstance = TIMER32_1;
+	        htimer32_ch_bfo.ChannelIndex = TIMER32_CHANNEL_1;
+	        htimer32_ch_bfo.PWM_Invert = TIMER32_CHANNEL_NON_INVERTED_PWM;//TIMER32_PWM_NON_INVERTED;
+	        htimer32_ch_bfo.Mode = TIMER32_CHANNEL_MODE_PWM;//TIMER32_MODE_PWM;
+	        htimer32_ch_bfo.OCR = top / 2;
+	        HAL_Timer32_Channel_Init(&htimer32_ch_bfo);
+
+	        HAL_Timer32_Channel_Enable(&htimer32_ch_bfo);
+	        HAL_Timer32_Start(&htimer32_bfo);
+	        bfo_initialized = 1;
+	    } else {
+	        // Штатное обновление через стандартные функции mik32-hal:
+	        HAL_Timer32_Stop(&htimer32_bfo);
+	        htimer32_bfo.Top = top;
+	        htimer32_ch_bfo.OCR = top / 2;
+	        HAL_Timer32_Top_Set(&htimer32_bfo, top);
+	        HAL_Timer32_Channel_OCR_Set(&htimer32_ch_bfo, top / 2);
+	        HAL_Timer32_Channel_Enable(&htimer32_ch_bfo);
+	        HAL_Timer32_Start(&htimer32_bfo);
+	    }
+
+	    uint32_t freq_hz = 32000000UL / (top + 1);
+	    Report(1, "[BFO] TOP=%lu -> Freq=%lu Hz (3rd harm=%lu Hz)\n", top, freq_hz, freq_hz * 3);
+	}
+	//
+	void MIK32_BFO_SetFreq(uint32_t freq_hz)
+	{
+	    if (freq_hz == 0) {
+	        MIK32_BFO_SetTop(0);
+	        return;
+	    }
+	    uint32_t top = (32000000UL / freq_hz) - 1;
+	    MIK32_BFO_SetTop(top);
+	}
+	// Вызывается по касанию сенсорной кнопки "BFO ON/OFF" на MPR121
+	void BFO_OnOff()
+	{
+	    bfo_active = !bfo_active;
+	    if (bfo_active) {
+	        MIK32_BFO_SetTop(bfo_top);
+	    } else {
+	        MIK32_BFO_SetTop(0);
+	    }
+	}
+	// Вызывается по касанию/удержанию сенсорных кнопок "+" и "-" (когда bfo_active == 1)
+	void BFO_StepUp()
+	{
+	    if (bfo_active && bfo_top > 10) {
+	        bfo_top--; // Частота BFO выше
+	        MIK32_BFO_SetTop(bfo_top);
+	    }
+	}
+	//
+	void BFO_StepDown()
+	{
+	    if (bfo_active && bfo_top < 2000) {
+	        bfo_top++; // Частота BFO ниже
+	        MIK32_BFO_SetTop(bfo_top);
+	    }
+	}
+
+
+#endif
 

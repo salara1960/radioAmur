@@ -7,7 +7,7 @@
 #include "func.h"
 
 //------------------------------------------------------------------------------
-uint16_t devError = devOK;
+volatile uint16_t devError = devOK;
 
 volatile uint32_t varta = 0;
 
@@ -15,17 +15,18 @@ volatile uint32_t varta = 0;
 const uint32_t speed = 115200;
 char buff[BUFF_SIZE] = {0};
 char tps[LINE_SIZE] = {0};
+//static uint32_t prn_lens = DMA_TIMEOUT_DEFAULT;
 
 USART_HandleTypeDef *prt = NULL;
 USART_HandleTypeDef husart = {0};
 USART_HandleTypeDef *logPort = NULL;
 char rx_buf[BUFFER_LENGTH] = {0};
 char buf[BUFFER_LENGTH] = {0};
-uint8_t rx_pointer = 0;
+volatile uint8_t rx_pointer = 0;
 
 RTC_HandleTypeDef hrtc;
 
-uint32_t epoch = 1798129140;
+uint32_t epoch = 1798281599;//1798189699;//1798129140;
 //1797938540;//1797849188;//1797670799;//1797586230;//1797516099;//1797416599;//1797235399;
 //1797073599;//1796984099;//1796830399;//1796804299;//1796745499;//1796633379;//1796312899;
 //1796056999;//1795863299;//1795772699;//1795527199;//1795194099;//1795161899;
@@ -89,9 +90,9 @@ DMA_ChannelHandleTypeDef hdma_ch1;
 	volatile uint32_t last_width_ms  = 0;
 	volatile bool new_bit_ready = false;
 
-	volatile uint32_t raw_dur_ms = 0;
-	volatile uint8_t  raw_level  = 0;
-	volatile bool     raw_event  = false;
+	//volatile uint32_t raw_dur_ms = 0;
+	//volatile uint8_t  raw_level  = 0;
+	//volatile bool     raw_event  = false;
 
 	volatile uint32_t valid_low_start  = 0;
 	volatile uint32_t last_pulse_start = 0;
@@ -239,7 +240,9 @@ uint32_t get_varta()
 //
 void set_varta(uint32_t val)
 {
+	DISABLE_INTERRUPTS();
 	varta = val;
+	ENABLE_INTERRUPTS();
 }
 //
 void HAL_DelayMs(uint32_t time_ms)
@@ -294,6 +297,8 @@ void Report(const uint8_t addTime, const char *fmt, ...)
 size_t len = BUFF_SIZE;
 int dl = 0;
 
+	if (dma == HAL_OK) while (!HAL_DMA_GetChannelReadyStatus(&hdma_ch0));
+
 	if (addTime) {
         calcTime(1, buff);
         strcat(buff, " | ");
@@ -306,11 +311,11 @@ int dl = 0;
 	va_end(args);
 
 	if (dma == HAL_OK) {
-		uint32_t lens = (speed / 10000) + 1;
+		//prn_lens = speed / 10000;
 		dl = strlen(buff);
-		lens *= dl;
+		//prn_lens *= dl;
 		HAL_DMA_Start(&hdma_ch0, (void *)buff, (void *)&UART_0->TXDATA, dl - 1);
-		while (HAL_DMA_Wait(&hdma_ch0, lens));
+		//while (HAL_DMA_Wait(&hdma_ch0, lens));
 	} else {
 		HAL_USART_Print(logPort, buff, USART_TIMEOUT_DEFAULT);
 	}
@@ -395,7 +400,7 @@ evt_t getEvt (s_recq_t *q, uint32_t *param)
 evt_t ret = noneEvt;
 
 	if (!q->lock) {
-		//DISABLE_INTERRUPTS();
+		DISABLE_INTERRUPTS();
 		q->lock = 1;
 		if (q->rec[q->get].evt != noneEvt) {
 			ret = q->rec[q->get].evt;
@@ -409,7 +414,7 @@ evt_t ret = noneEvt;
 			if (q->get >= MAX_QREC) q->get = 0;
 		}
 		q->lock = 0;
-		//ENABLE_INTERRUPTS();
+		ENABLE_INTERRUPTS();
 	}
 
     return ret;

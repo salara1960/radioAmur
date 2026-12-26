@@ -62,7 +62,7 @@
 #define RSSI_MASK      0x007F
 
 #define DEF_FM_FREQ      9030
-#define DEF_AM_FREQ       730
+#define DEF_AM_FREQ      4625
 
 
 //------------------------------------------------------------------------------
@@ -347,6 +347,14 @@ extern uint16_t min_freq, max_freq;
 extern uint8_t rds_done;
 extern uint8_t rds_buf[8];
 extern bool rds_on;
+
+#ifdef SET_BFO
+	//extern TIMER32_HandleTypeDef htimer32_bfo;
+	//extern TIMER32_CHANNEL_HandleTypeDef htimer32_ch_bfo;
+	extern uint8_t bfo_initialized;
+	extern uint8_t bfo_active;
+	extern uint32_t bfo_top;
+#endif
 //------------------------------------------------------------------------------
 extern void Report(const uint8_t addTime, const char *fmt, ...);
 
@@ -391,6 +399,14 @@ uint8_t BK1088E_SetFMMode(void);//FM,AM
 uint8_t BK1088E_SwitchToRadio(void);
 uint8_t BK1088E_SetAMMode(uint8_t band, uint16_t freq_khz, uint8_t step_khz, uint8_t vol);
 uint8_t BK1088_SetFrequencyAM(uint16_t freq, bool dbg);
+
+#ifdef SET_BFO
+	void MIK32_BFO_SetTop(uint32_t top);
+	void MIK32_BFO_SetFreq(uint32_t freq_hz);
+	void BFO_OnOff();
+	void BFO_StepUp();
+	void BFO_StepDown();
+#endif
 //------------------------------------------------------------------------------
 
 

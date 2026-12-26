@@ -445,7 +445,6 @@ int main()
 #endif
     //--------------------------------------------------------------
 
-
     setRTC(epoch);
     LastTime = HAL_RTC_GetTime(&hrtc);
 
@@ -580,7 +579,7 @@ int main()
     	Report(1, "Radio chip ID : 0x%04X -> '%s'\n", radio_id, (radio_id == 0x1080) ? "BK1088" : "Unknown");
     	HAL_DelayMs(50);
     	if (BK1088_Radio_Init(band, volume, space)) {
-    		rdsOnOff(rds_on);
+    		//rdsOnOff(rds_on);
 #ifdef SET_IRQ_RDS
     		if (checkRDS()) {
     			readRDS(&pack[0]);
@@ -588,7 +587,7 @@ int main()
     			Report(1, "RDS not set !\n");
     		}
 #endif
-    		HAL_DelayMs(150);
+    		HAL_DelayMs(50);
     		switch (dev_mode) {
     			case FM_MODE:
     				putEvt(rfEvt, 0, &que);
@@ -625,89 +624,85 @@ int main()
     //
     memset(rx_buf, 0, BUFFER_LENGTH);
     rx_pointer = 0;
+    char stk[32] = {0};
     //
-#ifdef SET_DCF77
-    uint8_t prev_bit_count = 0;
-#endif
+
 
     while (1) {
 
-#ifdef SET_DCF77
-    	/*if (raw_event) {
-    		raw_event = false;
-    		Report(1, "LVL=%d : %lu ms\n", raw_level, raw_dur_ms);
-    	}*/
+    	if (queFlag) {
 
-    	if (new_bit_ready) {
-    		new_bit_ready = false;
-    		if (bit_index > 0) Report(1, "Bit %02d = %d (%lu ms)\n", bit_index - 1, dcf_bits[bit_index - 1], last_width_ms);
-    	}
-    	if (frame_ready) {// Обработка завершённого минутного кадра
-    		frame_ready = false;
-    		if (decode_dcf77_frame(&current_time)) {
-    			Report(1, "[SYNC OK] Current Time (UTC+2): %02d:%02d:00  %02d.%02d.20%02d\n",
+#ifdef SET_DCF77
+
+    		if (new_bit_ready) {
+    			new_bit_ready = false;
+    			if (bit_index > 0) Report(1, "Bit %02d = %d (%lu ms)\n", bit_index - 1, dcf_bits[bit_index - 1], last_width_ms);
+    		}
+    		if (frame_ready) {// Обработка завершённого минутного кадра
+    			frame_ready = false;
+    			if (decode_dcf77_frame(&current_time)) {
+    				Report(1, "[SYNC OK] Current Time (UTC+2): %02d:%02d:00  %02d.%02d.20%02d\n",
     					current_time.hour,
 						current_time.minute,
 						current_time.day,
 						current_time.month,
 						current_time.year);
-    			//
-    			int dln = sprintf(tps, "%02d:%02d %02d.%02d.%02d",
+    				//
+    				int dln = sprintf(tps, "%02d:%02d %02d.%02d.%02d",
     						current_time.hour,
 							current_time.minute,
 							current_time.day,
 							current_time.month,
 							current_time.year);
-    			uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
-    			ST7789_WriteString(x, 1, screen, *tFont, GREEN, WHITE);
-    			//
-    		} else {
-    	    	Report(1, "[SYNC ERR] Parity or frame error, waiting next minute...\n");
+    				uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
+    				ST7789_WriteString(x, 1, screen, *tFont, GREEN, WHITE);
+    				//
+    			} else {
+    				Report(1, "[SYNC ERR] Parity or frame error, waiting next minute...\n");
+    			}
     		}
-    	}
 
 #endif
 
-//#ifndef SET_INT_SEC
-    	if (!rstFlag) {
-    		CurrentTime = HAL_RTC_GetTime(&hrtc);
-    		if (CurrentTime.Seconds != LastTime.Seconds) {
-    			seconda++;
-    			LastTime = CurrentTime;
-    			HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
-    			int dln = itTime(screen);
-    			uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
-    			ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
-    			if (dev_mode == FM_MODE) putEvt(rssiEvt, 0, &que);
+#ifndef SET_QUE_SEC
+    		if (!rstFlag) {
+    			CurrentTime = HAL_RTC_GetTime(&hrtc);
+    			if (CurrentTime.Seconds != LastTime.Seconds) {
+    				//seconda++;
+    				LastTime = CurrentTime;
+    				int dln = itTime(screen);
+    				uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
+    				ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
+    				if (dev_mode != SD_MODE) putEvt(rssiEvt, 0, &que);
+    				HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
+    			}
     		}
-    	}
-//#endif
+#endif
 
 
 #ifdef SET_AIR
-    	if (tmr_air) {
-    		if (check_tmr(tmr_air)) {
-    			tmr_air = 0;
-    			putEvt(air_rstEvt, 0, &que);
+    		if (tmr_air) {
+    			if (check_tmr(tmr_air)) {
+    				tmr_air = 0;
+    				putEvt(air_rstEvt, 0, &que);
+    			}
     		}
-    	}
 #endif
-    	if (queFlag) {
 
     		evt = getEvt(&que, &param);
 
     		switch (evt) {
-    			/*case secEvt:
-#ifdef SET_INT_SEC
+    			case secEvt:
+#ifdef SET_QUE_SEC
     				if (!rstFlag) {
-    					HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
     					int dln = itTime(screen);
     					uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
     					ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
     					if (dev_mode != SD_MODE) putEvt(rssiEvt, 0, &que);
+    					HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
     				}
 #endif
-    			break;*/
+    			break;
     			case air_rstEvt:
 #ifdef SET_AIR
     				sprintf(stz, "AT+RESET\r\n");
@@ -752,6 +747,7 @@ int main()
     						uki++;
     						if (strlen(uki) >= 10) {
     							epoch = atol(uki);
+    							//set_varta(epoch);
     							setRTC(epoch);
     							calcTime(1, stz);
     							Report(1, "%s - %s\n", buf, stz);
@@ -772,7 +768,11 @@ int main()
     					temp = ltemp= HAL_TSENS_GetTemperature(&htsens);
     					Report(1, "%s - %lu.%02lu Deg.C\n", buf, temp / CONST_DELIT, MK_DROB(temp));
 					} else if (strstr(buf, "time?")) {
-    					Report(1, "%s - sec:%lu/%lu | msec:%lu\n", buf, getRTC(), seconda, get_tmr(0));
+						uint32_t ep = getRTC();
+						if (ctime_r((const time_t *)&ep, stk)) {
+							if ((uk = strchr(stk, '\n'))) *uk = '\0';
+						}
+    					Report(1, "%s - epoch:%lu '%s' ; sec:%lu ; msec:%lu\n", buf, ep, stk, seconda, get_tmr(0));
     				}
 #ifdef SET_CTRL_MP3
     				else if (strstr(buf, "play")) {
@@ -1010,7 +1010,7 @@ int main()
     				}
     			break;
     			case rfrEvt:
-    				if (!param) putEvt(prnEvt, param, &que);
+    				//if (!param) putEvt(prnEvt, param, &que);
 
     				if (dev_mode != SD_MODE) {
     					freq = getFreq(&rssi);
@@ -1044,6 +1044,8 @@ int main()
     				sprintf(tps, "Volume:%u", volume);
     				mkLineCenter(tps, tFont->width);
     				ST7789_WriteString(0, getY(last_line - 1, tFont->height), tps, *tFont, BLUE, WHITE);
+    				//
+    				if (!param) putEvt(prnEvt, param, &que);
     			break;
     			case rstEvt:
     				Report(1, "restart...\n");
@@ -1641,10 +1643,14 @@ void trap_handler()
 	// Обработка прерывания системного таймера SCR1_TIMER (код 7, старший бит 1 -> 0x80000007)
 	if (mcause == (0x80000000UL | 7)) {
 		varta++;
-		/*if (!(varta % 999)) {
+		if (!(varta % 999)) {
 			seconda++;
-			//putEvt(secEvt, 0, &que);
-	    }*/
+			//HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
+#ifdef SET_QUE_SEC
+			putEvt(secEvt, 0, &que);
+#endif
+	    }
+
 		// Сдвигаем порог сравнения ровно на 1 мс вперед (без накопления ошибки!)
 		uint64_t next_cmp = (((uint64_t)SCR1_TIMER->MTIMECMPH << 32) | SCR1_TIMER->MTIMECMP) + TIMER_TICK_1MS;
 		SCR1_SetCompare64(next_cmp);
@@ -1652,207 +1658,197 @@ void trap_handler()
 
 	if (mcause == (0x80000000UL | 11)) {// Обработка всех остальных внешних прерываний от контроллера EPIC (код 11 -> 0x8000000B)
 
-	//bool yes = false;
 #ifdef SET_TIMER32
-	if (EPIC_CHECK_TIMER32_1()) {
-        if (TIMER32_1->INT_FLAGS & TIMER32_INT_OVERFLOW_M) {
-            varta++;
-            if (!(varta % 999)) {
-            	seconda++;
-            	putEvt(secEvt, 0, &que);
-            }
-            TIMER32_1->INT_CLEAR = TIMER32_INT_OVERFLOW_M;
-        }
-        HAL_EPIC_Clear(HAL_EPIC_TIMER32_1_MASK);
-    }
+		if (EPIC_CHECK_TIMER32_1()) {
+			if (TIMER32_1->INT_FLAGS & TIMER32_INT_OVERFLOW_M) {
+				varta++;
+				if (!(varta % 999)) {
+					seconda++;
+					putEvt(secEvt, 0, &que);
+				}
+				TIMER32_1->INT_CLEAR = TIMER32_INT_OVERFLOW_M;
+			}
+			HAL_EPIC_Clear(HAL_EPIC_TIMER32_1_MASK);
+		}
 #endif
 #ifdef SET_ENCODER_HARD
-	if (EPIC_CHECK_TIMER16_1()) {
-		if (__HAL_TIMER16_GET_FLAG_IT(&htimer16_1, TIMER16_FLAG_UP)) {
-			encoder_dir = 1;
-			__HAL_TIMER16_CLEAR_FLAG(&htimer16_1, TIMER16_FLAG_UP);
-		}
-
-		/* Счёт вниз (вращение против часовой стрелки) */
-		if (__HAL_TIMER16_GET_FLAG_IT(&htimer16_1, TIMER16_FLAG_DOWN)) {
-			encoder_dir = -1;
-			__HAL_TIMER16_CLEAR_FLAG(&htimer16_1, TIMER16_FLAG_DOWN);
-		}
-
-		/* Достижение верхней/нижней границы (переполнение ARR) */
-		if (__HAL_TIMER16_GET_FLAG_IT(&htimer16_1, TIMER16_FLAG_ARRM)) {
-			encoder_turns += encoder_dir;
-			__HAL_TIMER16_CLEAR_FLAG(&htimer16_1, TIMER16_FLAG_ARRM);
-		}
-
-		/* Сбрасываем запрос в контроллере прерываний EPIC */
-		HAL_EPIC_Clear(HAL_EPIC_TIMER16_1_MASK);
-    }
-#endif
-	if (EPIC_CHECK_GPIO_IRQ()) {
-		uint32_t lines = GPIO_IRQ->INTERRUPT;
-#ifdef SET_IRQ_RDS
-		if (HAL_GPIO_LineInterruptState(GPIO_LINE_2)) {// - PORT0.10
-			if (rds_enable && (dev_mode == FM_MODE)) putEvt(rdsEvt, 0, &que);
-		}
-#endif
-
-#ifdef SET_ENCODER
-		if (HAL_GPIO_LineInterruptState(GPIO_LINE_4)) {// Спад на D3 (CLK)
-			uint32_t level = HAL_GPIO_ReadPin(ENC_PORT, ENC_CLK_PIN);//PORT0.0
-			if (level == GPIO_PIN_HIGH) {
-				enc_acc++;
-				if (enc_acc >= ENC_PULSES_PER_STEP) {
-					enc_acc = 0;
-					putEvt(encEvt, level, &que); // 2 импульса вправо -> одно событие
-				}
-			} else {
-				enc_acc--;
-				if (enc_acc <= -ENC_PULSES_PER_STEP) {
-					enc_acc = 0;
-					putEvt(encEvt, level, &que);  // 2 импульса влево -> одно событие
-				}
+		if (EPIC_CHECK_TIMER16_1()) {
+			if (__HAL_TIMER16_GET_FLAG_IT(&htimer16_1, TIMER16_FLAG_UP)) {
+				encoder_dir = 1;
+				__HAL_TIMER16_CLEAR_FLAG(&htimer16_1, TIMER16_FLAG_UP);
 			}
+
+			// Счёт вниз (вращение против часовой стрелки)
+			if (__HAL_TIMER16_GET_FLAG_IT(&htimer16_1, TIMER16_FLAG_DOWN)) {
+				encoder_dir = -1;
+				__HAL_TIMER16_CLEAR_FLAG(&htimer16_1, TIMER16_FLAG_DOWN);
+			}
+
+			// Достижение верхней/нижней границы (переполнение ARR)
+			if (__HAL_TIMER16_GET_FLAG_IT(&htimer16_1, TIMER16_FLAG_ARRM)) {
+				encoder_turns += encoder_dir;
+				__HAL_TIMER16_CLEAR_FLAG(&htimer16_1, TIMER16_FLAG_ARRM);
+			}
+
+			// Сбрасываем запрос в контроллере прерываний EPIC
+			HAL_EPIC_Clear(HAL_EPIC_TIMER16_1_MASK);
 		}
 #endif
-#if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
-		if (HAL_GPIO_LineInterruptState(GPIO_LINE_0)) {// - PORT1.0
-			GPIO_PinState level = HAL_GPIO_ReadPin(BUTTON_KEY_PORT, BUTTON_KEY_PIN);
-			if (level == GPIO_PIN_LOW) {
-				btn_press_time = get_tmr(0);
-				btn_is_pressed = 1;
-			} else if (btn_is_pressed) {
-				enc_acc = 0;
-				btn_is_pressed = 0;
-				putEvt(keyEvt, get_tmr(0) - btn_press_time, &que); // Длинное удержание (в логе: 5347 мс)
+		//--------------------------------------------------------------------------
+		if (EPIC_CHECK_GPIO_IRQ()) {
+			uint32_t lines = GPIO_IRQ->INTERRUPT;
+#ifdef SET_DCF77
+			// Проверяем срабатывание линии 0 (на неё заведён PORT 0.8)
+			if (HAL_GPIO_LineInterruptState(GPIO_LINE_0)) {
+				uint32_t now = get_varta();
+				GPIO_PinState level = HAL_GPIO_ReadPin(DCF77_PORT, DCF77_PIN);
+				if (level == GPIO_PIN_LOW) {
+					// Начало провала в 0 (полезный импульс - задний фронт)
+					// Если это не микро-дребезг после недавнего фронта
+					if (((now - last_edge_ms) > 15) || !valid_low_start) valid_low_start = now;
+				} else {
+					// Возврат в 1 (передний фронт)
+					uint32_t low_width = now - valid_low_start;
+					// Если провал длился меньше 15 мс — это дребезг, игнорируем его
+					if (low_width >= 15) {
+						if ((low_width >= 60) && (low_width <= 270)) {
+							if (last_pulse_start) {
+								uint32_t gap = valid_low_start - last_pulse_start;
+								// Пауза ~1800-2200 мс = маркер новой минуты
+								if (gap >= 1750 && gap <= 2250) {
+									if (bit_index == 59) frame_ready = true;
+									bit_index = 0;
+								} else if (gap > 2250) bit_index = 0;
+							}
+							if (bit_index < 59) {
+								dcf_bits[bit_index++] = (low_width >= 145) ? 1 : 0;
+								last_width_ms = low_width;
+								new_bit_ready = true;
+							}
+							last_pulse_start = valid_low_start;
+						}
+						valid_low_start = 0;
+					}
+				}
+				last_edge_ms = now;
 			}
-		}
 #endif
 #ifdef SET_MPR121
-		if (HAL_GPIO_LineInterruptState(GPIO_LINE_3)) {//D9* - PORT0.3
-			if (kbdEnable) putEvt(kbdEvt, 0, &que);
-		}
+			if (HAL_GPIO_LineInterruptState(GPIO_LINE_3)) {//D9* - PORT0.3
+				if (kbdEnable) putEvt(kbdEvt, 0, &que);
+			}
 #endif
-#ifdef SET_DCF77
-		// Проверяем срабатывание линии 0 (на неё заведён PORT 0.8)
-		if (HAL_GPIO_LineInterruptState(GPIO_LINE_0)) {
-			uint32_t now = get_varta();//millis();
-			GPIO_PinState level = HAL_GPIO_ReadPin(DCF77_PORT, DCF77_PIN);
-			if (level == GPIO_PIN_LOW) {
-				/* Начало провала в 0 (полезный импульс) */
-				/* Если это не микро-дребезг после недавнего фронта */
-				if ((now - last_edge_ms) > 15 || valid_low_start == 0) {
-					valid_low_start = now;
-				}
-			} else {
-				/* Возврат в 1 (конец провала в 0) */
-				uint32_t low_width = now - valid_low_start;
-
-				/* Если провал длился меньше 15 мс — это дребезг, игнорируем его */
-				if (low_width >= 15) {
-					if (low_width >= 55 && low_width <= 270) {
-						if (last_pulse_start != 0) {
-							uint32_t gap = valid_low_start - last_pulse_start;
-
-							/* Пауза ~1800-2200 мс = маркер новой минуты */
-							if (gap >= 1750 && gap <= 2250) {
-								if (bit_index == 59) {
-									frame_ready = true;
-								}
-								bit_index = 0;
-							} else if (gap > 2250) {
-								bit_index = 0;
-							}
-						}
-
-						if (bit_index < 59) {
-							dcf_bits[bit_index++] = (low_width >= 145) ? 1 : 0;
-							last_width_ms = low_width;
-							new_bit_ready = true;
-						}
-						last_pulse_start = valid_low_start;
+#ifdef SET_IRQ_RDS
+			if (HAL_GPIO_LineInterruptState(GPIO_LINE_2)) {// - PORT0.10
+				if (rds_enable && (dev_mode == FM_MODE)) putEvt(rdsEvt, 0, &que);
+			}
+#endif
+#ifdef SET_ENCODER
+			if (HAL_GPIO_LineInterruptState(GPIO_LINE_4)) {// Спад на D3 (CLK)
+				uint32_t level = HAL_GPIO_ReadPin(ENC_PORT, ENC_CLK_PIN);//PORT0.0
+				if (level == GPIO_PIN_HIGH) {
+					enc_acc++;
+					if (enc_acc >= ENC_PULSES_PER_STEP) {
+						enc_acc = 0;
+						putEvt(encEvt, level, &que); // 2 импульса вправо -> одно событие
 					}
-					valid_low_start = 0;
+				} else {
+					enc_acc--;
+					if (enc_acc <= -ENC_PULSES_PER_STEP) {
+						enc_acc = 0;
+						putEvt(encEvt, level, &que);  // 2 импульса влево -> одно событие
+					}
 				}
 			}
-			last_edge_ms = now;
-		}
 #endif
-		GPIO_IRQ->CLEAR = lines;//HAL_GPIO_ClearInterrupts();
-		HAL_EPIC_Clear(HAL_EPIC_GPIO_IRQ_MASK);
-	}
-	if (EPIC_CHECK_UART_0()) {
-        if (HAL_USART_RXNE_ReadFlag(logPort)) {
-        	char ch = HAL_USART_ReadByte(logPort);
-        	switch (ch) {
-        		case 127: //backspace
-        			if (rx_pointer) rx_pointer--;
-        			rx_buf[rx_pointer] = '\0';
-        		break;
-        		case 10: //'\n'
-        			if (strlen(rx_buf) > 2) {
+#if defined(SET_ENCODER) || defined(SET_ENCODER_HARD)
+			if (HAL_GPIO_LineInterruptState(GPIO_LINE_0)) {// - PORT1.0
+				GPIO_PinState level = HAL_GPIO_ReadPin(BUTTON_KEY_PORT, BUTTON_KEY_PIN);
+				if (level == GPIO_PIN_LOW) {
+					btn_press_time = get_tmr(0);
+					btn_is_pressed = 1;
+				} else if (btn_is_pressed) {
+					enc_acc = 0;
+					btn_is_pressed = 0;
+					putEvt(keyEvt, get_tmr(0) - btn_press_time, &que); // Длинное удержание (в логе: 5347 мс)
+				}
+			}
+#endif
+
+			GPIO_IRQ->CLEAR = lines;//HAL_GPIO_ClearInterrupts();
+			HAL_EPIC_Clear(HAL_EPIC_GPIO_IRQ_MASK);
+		}
+	//--------------------------------------------------------------------------
+		if (EPIC_CHECK_UART_0()) {
+			if (HAL_USART_RXNE_ReadFlag(logPort)) {
+				char ch = HAL_USART_ReadByte(logPort);
+				switch (ch) {
+        			case 127: //backspace
+        				if (rx_pointer) rx_pointer--;
         				rx_buf[rx_pointer] = '\0';
-        				strcpy(buf, rx_buf);
-        				rx_pointer = 0;
-        				putEvt(cmdEvt, 0, &que);
-        			} else {
-        				rx_pointer = 0;
-        				memset(rx_buf, 0, sizeof(rx_buf));
+        			break;
+        			case 10: //'\n'
+        				if (strlen(rx_buf) > 2) {
+        					rx_buf[rx_pointer] = '\0';
+        					strcpy(buf, rx_buf);
+        					rx_pointer = 0;
+        					putEvt(cmdEvt, 0, &que);
+        				} else {
+        					rx_pointer = 0;
+        					memset(rx_buf, 0, sizeof(rx_buf));
+        				}
+        			break;
+        			default: {
+        				rx_buf[rx_pointer++] = ch;
+        				if (rx_pointer >= BUFFER_LENGTH) rx_pointer = 0;
         			}
-        		break;
-        		default: {
-        			rx_buf[rx_pointer++] = ch;
-        			if (rx_pointer >= BUFFER_LENGTH) rx_pointer = 0;
-        			//rx_ready = false;
-        		}
-        	}
-        	if ((rx_pointer == 1) && (rx_buf[rx_pointer - 1] == '\n')) {
-        		rx_pointer = 0;
-        		memset(rx_buf, 0, sizeof(rx_buf));
-        	}
-            HAL_USART_RXNE_ClearFlag(logPort);
-        }
-        HAL_EPIC_Clear(HAL_EPIC_UART_0_MASK);//0xFFFFFFFF);
-    }
+				}
+				if ((rx_pointer == 1) && (rx_buf[rx_pointer - 1] == '\n')) {
+					rx_pointer = 0;
+					memset(rx_buf, 0, sizeof(rx_buf));
+				}
+				HAL_USART_RXNE_ClearFlag(logPort);
+			}
+			HAL_EPIC_Clear(HAL_EPIC_UART_0_MASK);
+		}
 #ifdef SET_AIR
-	//else
-	if (EPIC_CHECK_UART_1()) {
-		if (HAL_USART_RXNE_ReadFlag(airPort)) {
-			char cha = HAL_USART_ReadByte(airPort);
-			switch (cha) {
-				case 127: //backspace
-					if (rx_uk) rx_uk--;
-					rx_air[rx_uk] = '\0';
-	        	break;
-				case 10: //'\n'
-					rx_air[rx_uk++] = cha;
-					if (strlen(rx_air) > 2) {
-						if (strstr(rx_air, "OK\r\n")) air_done = true;
-						else
-						if (strstr(rx_air, "ERR:")) air_done = true;
-						if (air_done) {
-							rx_air[rx_uk] = '\0';
-							strcpy(buf_air, rx_air);
-							memset(rx_air, 0, sizeof(rx_air));
-							rx_uk = 0;
-							air_done = false;
-							putEvt(airEvt, 0, &que);
+		if (EPIC_CHECK_UART_1()) {
+			if (HAL_USART_RXNE_ReadFlag(airPort)) {
+				char cha = HAL_USART_ReadByte(airPort);
+				switch (cha) {
+					case 127: //backspace
+						if (rx_uk) rx_uk--;
+						rx_air[rx_uk] = '\0';
+					break;
+					case 10: //'\n'
+						rx_air[rx_uk++] = cha;
+						if (strlen(rx_air) > 2) {
+							if (strstr(rx_air, "OK\r\n")) air_done = true;
+							else
+							if (strstr(rx_air, "ERR:")) air_done = true;
+							if (air_done) {
+								rx_air[rx_uk] = '\0';
+								strcpy(buf_air, rx_air);
+								memset(rx_air, 0, sizeof(rx_air));
+								rx_uk = 0;
+								air_done = false;
+								putEvt(airEvt, 0, &que);
+							} else {
+								if (rx_uk >= BUFFER_LENGTH) rx_uk = 0;
+							}
 						} else {
 							if (rx_uk >= BUFFER_LENGTH) rx_uk = 0;
 						}
-					} else {
+					break;
+					default: {
+						rx_air[rx_uk++] = cha;
 						if (rx_uk >= BUFFER_LENGTH) rx_uk = 0;
 					}
-	        	break;
-				default: {
-					rx_air[rx_uk++] = cha;
-					if (rx_uk >= BUFFER_LENGTH) rx_uk = 0;
-	        	}
-	        }
-			HAL_USART_RXNE_ClearFlag(airPort);
+				}
+				HAL_USART_RXNE_ClearFlag(airPort);
+			}
+			HAL_EPIC_Clear(HAL_EPIC_UART_1_MASK);//0xFFFFFFFF);
 		}
-		HAL_EPIC_Clear(HAL_EPIC_UART_1_MASK);//0xFFFFFFFF);
-	}
 #endif
 
 	}

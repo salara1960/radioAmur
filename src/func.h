@@ -42,6 +42,7 @@
 
 #define SET_DMA_LOG
 #define SET_SYS_TMR
+#define SET_QUE_SEC
 //#define SET_TIMER32
 //#define SET_AIR
 #define SET_IRQ_RDS
@@ -53,6 +54,7 @@
 #define SET_CTRL_MP3
 //#define SET_FM_SCAN
 #define SET_DCF77
+//#define SET_BFO
 
 
 
@@ -123,9 +125,9 @@
 	extern volatile uint32_t last_width_ms;
 	extern volatile bool new_bit_ready;
 
-	extern volatile uint32_t raw_dur_ms;
-	extern volatile uint8_t  raw_level;
-	extern volatile bool     raw_event;
+	//extern volatile uint32_t raw_dur_ms;
+	//extern volatile uint8_t  raw_level;
+	//extern volatile bool     raw_event;
 
 	extern volatile uint32_t valid_low_start;
 	extern volatile uint32_t last_pulse_start;
@@ -156,7 +158,7 @@ typedef struct {
 } s_float_t;
 
 //------------------------------------------------------------------------------
-extern uint16_t devError;
+extern volatile uint16_t devError;
 
 extern volatile uint32_t varta;
 extern const uint32_t speed;
@@ -168,7 +170,7 @@ extern USART_HandleTypeDef *logPort;
 extern USART_HandleTypeDef *prt;
 extern char rx_buf[BUFFER_LENGTH];
 extern char buf[BUFFER_LENGTH];
-extern uint8_t rx_pointer;
+extern volatile uint8_t rx_pointer;
 
 extern RTC_HandleTypeDef hrtc;
 extern volatile uint32_t seconda;
@@ -195,7 +197,7 @@ extern DMA_ChannelHandleTypeDef hdma_ch0;
 extern bool keyPlayStop;
 
 
-#define MAX_QREC 16
+#define MAX_QREC 8
 //
 typedef int evt_t;
 enum {
