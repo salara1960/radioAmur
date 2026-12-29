@@ -61,8 +61,8 @@
 #define STC_MASK       0x4000
 #define RSSI_MASK      0x007F
 
-#define DEF_FM_FREQ      9030
-#define DEF_AM_FREQ      4625
+#define DEF_FM_FREQ       903
+#define DEF_AM_FREQ       730
 
 
 //------------------------------------------------------------------------------
@@ -354,6 +354,7 @@ extern bool rds_on;
 	extern uint8_t bfo_initialized;
 	extern uint8_t bfo_active;
 	extern uint32_t bfo_top;
+	extern bool bfo_ebanle;
 #endif
 //------------------------------------------------------------------------------
 extern void Report(const uint8_t addTime, const char *fmt, ...);
@@ -403,7 +404,7 @@ uint8_t BK1088_SetFrequencyAM(uint16_t freq, bool dbg);
 #ifdef SET_BFO
 	void MIK32_BFO_SetTop(uint32_t top);
 	void MIK32_BFO_SetFreq(uint32_t freq_hz);
-	void BFO_OnOff();
+	void BFO_OnOff(bool todo);
 	void BFO_StepUp();
 	void BFO_StepDown();
 #endif

@@ -587,7 +587,7 @@ int main()
     			Report(1, "RDS not set !\n");
     		}
 #endif
-    		HAL_DelayMs(50);
+    		HAL_DelayMs(100);
     		switch (dev_mode) {
     			case FM_MODE:
     				putEvt(rfEvt, 0, &que);
@@ -633,10 +633,11 @@ int main()
     	if (queFlag) {
 
 #ifdef SET_DCF77
-
     		if (new_bit_ready) {
     			new_bit_ready = false;
-    			if (bit_index > 0) Report(1, "Bit %02d = %d (%lu ms)\n", bit_index - 1, dcf_bits[bit_index - 1], last_width_ms);
+    			if (bit_index > 0) {
+    				if (dcf_bit) Report(1, "Bit %02d = %d (%lu ms)\n", bit_index - 1, dcf_bits[bit_index - 1], last_width_ms);
+    			}
     		}
     		if (frame_ready) {// Обработка завершённого минутного кадра
     			frame_ready = false;
@@ -698,7 +699,9 @@ int main()
     					int dln = itTime(screen);
     					uint16_t x = (ST7789_WIDTH - (dln * tFont->width)) >> 1;
     					ST7789_WriteString(x, 1, screen, *tFont, YELLOW, BLACK);
-    					if (dev_mode != SD_MODE) putEvt(rssiEvt, 0, &que);
+    					if (dev_mode != SD_MODE) {
+    						putEvt(rssiEvt, 0, &que);
+    					}
     					HAL_GPIO_TogglePin(GPIO_2, GPIO_PIN_7);
     				}
 #endif
@@ -720,6 +723,12 @@ int main()
 #ifdef SET_EEPROM_DATA
     				if (strstr(buf, "eeprom?")) {
     					prnEdata();
+    				} else
+#endif
+#ifdef SET_DCF77
+    				if (strstr(buf, "dcf")) {
+    					if (dcf_bit) dcf_bit = false; else dcf_bit = true;
+    					Report(1, "DCF_DEBUG %s\n", dcf_bit ? "ON" : "OFF");
     				} else
 #endif
     				if ((uki = strstr(buf, "am="))) {//am=2:730.10
@@ -905,6 +914,32 @@ int main()
     				} else if (strstr(buf, "prev")) {
     					putEvt(prevEvt, 0, &que);
     				}
+#ifdef SET_BFO
+    				else if ((uki = strstr(buf, "bfo"))) {
+    					if (dev_mode == AM_MODE) {
+    						uint32_t bf = 0;
+    						if ((uk = strchr(uki, '='))) {//bfo freq in Hz : 45500, 125000
+    							bf = atol(uk + 1);
+    							if (bf) {
+    								bfo_top = (SYSTEM_FREQ_HZ / bf) - 1;
+    							} else {
+    								bfo_top = 0;
+    							}
+    							MIK32_BFO_SetTop(bfo_top);
+    						} else if (strchr(uki, '+')) {
+    							BFO_StepUp();
+    						} else if (strchr(uki, '-')) {
+    							BFO_StepDown();
+    						}
+    						//
+    						bf = SYSTEM_FREQ_HZ / (bfo_top + 1);
+    						sprintf(tps, "BFO:%lu Hz\n", bf);
+    						mkLineCenter(tps, tFont->width);
+    						ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
+    						//
+    					}
+    				}
+#endif
 #ifdef SET_EEPROM_DATA
     				else if (strstr(buf, "push")) {
     					putEvt(pushEvt, 0, &que);
@@ -1113,7 +1148,7 @@ int main()
     						break;
     						case AM_MODE:
     							Report(1, "[%s] Current BAND[%u]:'%s', FREQ:%u KHz, RSSI:%udBuV, VOLUME:%u, SPACE[%u]:'%s'\n",
-    								typeName[dev_mode], band, bandName(band, dev_mode), freq, rssi, volume, space, spaceKHz(space));
+    								(band != 2) ? typeName[dev_mode] : "SW", band, bandName(band, dev_mode), freq, rssi, volume, space, spaceKHz(space));
     						break;
     					}
     				}
@@ -1122,6 +1157,9 @@ int main()
 #endif
     			break;
     			case mp3Evt:
+#ifdef SET_BFO
+    				if ((dev_mode == AM_MODE) && (amband == 2)) BFO_OnOff(false);
+#endif
     				//rds_on = false; rdsOnOff(rds_on);
     				if (!BK1088E_SetLineIn(LINE_IN1)) {
     					Report(1, "Error switch to MP3 mode\n");
@@ -1151,6 +1189,9 @@ int main()
     				}
     			break;
     			case rfEvt://return to radio mode (FM/AM)
+#ifdef SET_BFO
+    				if ((dev_mode == AM_MODE) && (amband == 2)) BFO_OnOff(false);
+#endif
     				//rds_on = true; rdsOnOff(rds_on);
     				if (!BK1088E_SetFMMode()) {
     					Report(1, "Error switch to RADIO mode\n");
@@ -1198,6 +1239,12 @@ int main()
     						Report(1, "Error switch to AM mode\n");
     					} else {
     						Report(1, "Switch to AM mode OK (freq=%u KHz)\n", amfreq);
+    						//
+#ifdef SET_BFO
+    						bool todo = false;
+    						if (amband == 2) todo = true;
+    						BFO_OnOff(todo);
+#endif
     						//
     						clrLines(last_line - 6, last_line - 2, tFont->height, WHITE);
     						sprintf(tps, "%u KHz", amfreq);
@@ -1378,7 +1425,7 @@ int main()
     									putEvt(muteEvt, 0, &que);
     								}
     							break;
-    							case idx1://0x31:// '1' -> in radio mode : prev item
+    							case idx1://0x31:// '1' -> in radio mode : prev item | bfo down
     								if (dev_mode != SD_MODE) {
     									if (set_enter) {
     										switch (item) {
@@ -1391,19 +1438,29 @@ int main()
     										if (item != menuNone) {
     											if (item) item--; else item = max_item - 1;//menuExit;
     											putEvt(menuEvt, 0, &que);
+    										} else {
+#ifdef SET_BFO
+    											if (bfo_active) {
+    												BFO_StepDown();
+    											}
+#endif
     										}
     									}
     								}
     							break;
-    							case idx2://0x32:// '2'
+    							case idx2://0x32:// '2' //bfo_up
     								if (dev_mode != SD_MODE) {
     									if (set_enter) {
     										switch (item) {
     											case menuFreq:
     												menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
     												ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
-    												break;
+    											break;
     										}
+    									} else {
+#ifdef SET_BFO
+    											if (bfo_active) BFO_StepUp();
+#endif
     									}
     								}
     							break;
@@ -1442,10 +1499,10 @@ int main()
     							case idx5://0x35:
     								if (dev_mode != SD_MODE) {
     									switch (item) {
-    									case menuFreq:
-    										menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
-    										ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
-    									break;
+    										case menuFreq:
+    											menuX = sprintf(str_freq+strlen(str_freq), "%c", (char)kbdCode);
+    											ST7789_WriteString(menuX, getY(last_line, tFont->height), str_freq, *tFont, BLACK, CYAN);
+    										break;
     									}
     								}
     							break;
@@ -1521,6 +1578,14 @@ int main()
     								enc_clr = false;
     								clrLine(last_line, tFont->height, BLACK);
     							}
+#ifdef SET_BFO
+    							if (bfo_active) {
+    								if ((kbdCode == idx1) || (kbdCode == idx2)) {
+    									uint32_t bfo_freq = SYSTEM_FREQ_HZ / (bfo_top + 1);
+    									sprintf(tps, "BFO:%lu Hz\n", bfo_freq);
+    								}
+    							}
+#endif
     							mkLineCenter(tps, tFont->width);
     							ST7789_WriteString(0, getY(last_line, tFont->height), tps, *tFont, GREEN, BLACK);
     						}

@@ -16,18 +16,18 @@ uint8_t to_mode = FM_MODE;
 uint8_t volume = 24, last_volume = 0;
 uint8_t band = 0;
 uint8_t save_band = 0;
-uint8_t space = 0;
-uint8_t save_space = 0;
+uint8_t space = 2;//0;
+uint8_t save_space = 2;
 uint16_t freq = DEF_FM_FREQ;
 uint16_t save_freq = DEF_FM_FREQ;
 
 uint16_t amfreq = DEF_AM_FREQ;
-uint8_t amband = 2;//03: MW 522~1710e3
+uint8_t amband = 3;//03: MW 522~1710e3
 uint8_t amspace = 1;//1KHz
 uint8_t rssi = 0, last_rssi = 0;
 
 char errFunc[80] = {0};
-uint16_t min_freq = 6400, max_freq = 10800;//for FM band=0
+uint16_t min_freq = 640, max_freq = 1080;//for FM band=0
 const char *typeName[] = {"FM", "MP3", "AM"};
 uint8_t rds_done = false;
 uint8_t rds_buf[8] = {0};
@@ -38,7 +38,8 @@ bool rds_on = true;
 	TIMER32_CHANNEL_HandleTypeDef htimer32_ch_bfo;
 	uint8_t bfo_initialized = 0;
 	uint8_t  bfo_active = 0;
-	uint32_t bfo_top    = 702; // Стартовое значение (~45.5 кГц)
+	uint32_t bfo_top    = 702; //255 - 125кГц  //702 - Стартовое значение (~45.5 кГц)
+	bool bfo_ebanle = false;
 #endif
 //------------------------------------------------------------------------------
 
@@ -411,20 +412,20 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
 {
 	switch (register5.bit.BAND) {
 		case 0:
-			min_freq = 6400;
-			max_freq = 10800;
+			min_freq = 640;
+			max_freq = 1080;
 	    break;
 		case 1://East Europe
-			min_freq = 6400;
-			max_freq = 7600;
+			min_freq = 640;
+			max_freq = 760;
 		break;
 		case 2://Japan
-			min_freq = 7600;
-			max_freq = 9100;
+			min_freq = 760;
+			max_freq = 910;
 		break;
 		case 3://Europe
-			min_freq = 8700;
-			max_freq = 10800;
+			min_freq = 870;
+			max_freq = 1080;
 		break;
 	}
 
@@ -434,8 +435,8 @@ uint8_t BK1088_SetFrequencyFM(uint16_t freq, bool dbg)
     	return 0;
     }
 
-    // Расчет канала для сетки от 64.0 МГц с шагом 50 кГц
-    register3.bit.CHAN = (freq - min_freq) / (getStepKHz(register5.bit.SPACE) / 10);
+    // Расчет канала для сетки от 64.0 МГц с шагом 10 кГц
+    register3.bit.CHAN = (freq - min_freq);// / (getStepKHz(register5.bit.SPACE));
     register3.bit.TUNE = 1;
     if (!BK1088_WriteRegister_BitBang(CHANNEL_REG, register3.word)) {
     	devError |= devRF;
@@ -807,7 +808,8 @@ uint16_t convChanToFreq(uint16_t chan)
 {
 	switch (dev_mode) {
 		case FM_MODE:
-			return (chan * (getStepKHz(register5.bit.SPACE) / 10)) + min_freq;
+			//return (chan * (getStepKHz(register5.bit.SPACE) / 10)) + min_freq;
+			return chan + min_freq;
 		case AM_MODE:
 			//return (chan + min_freq);
 			return chan * getStepKHz(register5.bit.SPACE) + min_freq;
@@ -822,13 +824,13 @@ uint16_t getFreq(uint8_t *rssi)
 		switch (register5.bit.BAND) {
 			case 0://FULL
 			case 1://East Europe
-				min_freq = 6400;
+				min_freq = 640;
 			break;
 			case 2://Japan
-				min_freq = 7600;
+				min_freq = 760;
 			break;
 			case 3://Europe
-				min_freq = 8700;
+				min_freq = 870;
 			break;
 		}
 	} else if (dev_mode == AM_MODE) {
@@ -1187,7 +1189,7 @@ uint8_t space_bits = 3;//(step_khz == 10) ? 0x03 : 0x01; // 0x01 = 5 кГц, 0x0
 
     //----- Настройка на частоту (16-битный канал) --------
     uint16_t channel = (freq_khz - min_freq) / getStepKHz(register5.bit.SPACE);//register5.bit.SPACE;//step_khz;
-Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n", typeName[dev_mode], min_freq, max_freq, freq_khz, step_khz, channel);
+//Report(1, "[%s] min=%u max=%u freq=%u step=%u channel=%u\n", typeName[dev_mode], min_freq, max_freq, freq_khz, step_khz, channel);
     if (!BK1088_ReadRegister_BitBang(CHANNEL_REG, &register3.word)) {//0x00, &reg);
     	devError |= devRF;
     	return 0;
@@ -1333,18 +1335,11 @@ uint16_t channel = freq_khz / step_khz;
 	            HAL_Timer32_Stop(&htimer32_bfo);
 	            HAL_Timer32_Channel_Disable(&htimer32_ch_bfo);
 	        }
-	        Report(1, "[BFO] Stopped\n");
+	        Report(1, "[%s] BFO Stopped\n", __func__);
 	        return;
 	    }
 
 	    if (!bfo_initialized) {
-	        __HAL_PCC_GPIO_0_CLK_ENABLE();
-	        GPIO_InitTypeDef GPIO_InitStruct = {0};
-	        GPIO_InitStruct.Pin = GPIO_PIN_0; // PORT0_0 (TIMER32_1_CH1)
-	        GPIO_InitStruct.Mode = HAL_GPIO_MODE_TIMER_SERIAL;
-	        GPIO_InitStruct.Pull = HAL_GPIO_PULL_NONE;
-	        HAL_GPIO_Init(GPIO_0, &GPIO_InitStruct);
-
 	        htimer32_bfo.Instance = TIMER32_1;
 	        htimer32_bfo.Top = top;
 	        htimer32_bfo.Clock.Source = TIMER32_SOURCE_PRESCALER;
@@ -1353,7 +1348,7 @@ uint16_t channel = freq_khz / step_khz;
 	        HAL_Timer32_Init(&htimer32_bfo);
 
 	        htimer32_ch_bfo.TimerInstance = TIMER32_1;
-	        htimer32_ch_bfo.ChannelIndex = TIMER32_CHANNEL_1;
+	        htimer32_ch_bfo.ChannelIndex = TIMER32_CHANNEL_0;
 	        htimer32_ch_bfo.PWM_Invert = TIMER32_CHANNEL_NON_INVERTED_PWM;//TIMER32_PWM_NON_INVERTED;
 	        htimer32_ch_bfo.Mode = TIMER32_CHANNEL_MODE_PWM;//TIMER32_MODE_PWM;
 	        htimer32_ch_bfo.OCR = top / 2;
@@ -1373,26 +1368,29 @@ uint16_t channel = freq_khz / step_khz;
 	        HAL_Timer32_Start(&htimer32_bfo);
 	    }
 
-	    uint32_t freq_hz = 32000000UL / (top + 1);
-	    Report(1, "[BFO] TOP=%lu -> Freq=%lu Hz (3rd harm=%lu Hz)\n", top, freq_hz, freq_hz * 3);
+	    uint32_t freq_hz = SYSTEM_FREQ_HZ / (top + 1);
+	    Report(1, "[%s] TOP=%lu -> BFO_Freq=%lu Hz\n", __func__, top, freq_hz);
 	}
 	//
 	void MIK32_BFO_SetFreq(uint32_t freq_hz)
 	{
-	    if (freq_hz == 0) {
+	    if (!freq_hz) {
 	        MIK32_BFO_SetTop(0);
 	        return;
 	    }
-	    uint32_t top = (32000000UL / freq_hz) - 1;
+	    uint32_t top = (SYSTEM_FREQ_HZ / freq_hz) - 1;
 	    MIK32_BFO_SetTop(top);
 	}
 	// Вызывается по касанию сенсорной кнопки "BFO ON/OFF" на MPR121
-	void BFO_OnOff()
+	void BFO_OnOff(bool todo)
 	{
-	    bfo_active = !bfo_active;
+		bfo_active = todo;
+	    //bfo_active = !bfo_active;
 	    if (bfo_active) {
+	    	Report(1, "[%s] BFO ON !\n", __func__);
 	        MIK32_BFO_SetTop(bfo_top);
 	    } else {
+	    	Report(1, "[%s] BFO OFF !\n", __func__);
 	        MIK32_BFO_SetTop(0);
 	    }
 	}

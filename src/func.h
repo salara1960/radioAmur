@@ -54,7 +54,7 @@
 #define SET_CTRL_MP3
 //#define SET_FM_SCAN
 #define SET_DCF77
-//#define SET_BFO
+#define SET_BFO
 
 
 
@@ -63,7 +63,7 @@
 #define AM_MODE 2
 #define MAX_MODE 3
 
-#define CONST_DELIT     100
+#define CONST_DELIT     10
 #define LINE_SIZE       64
 #define BUFFER_LENGTH   128
 #define BUFF_SIZE       (BUFFER_LENGTH << 2)
@@ -76,6 +76,9 @@
 #define HTONS(x) ((uint16_t)((x >> 8) | ((x << 8) & 0xff00)))
 #define DISABLE_INTERRUPTS() __asm__ volatile("csrci mstatus, 8")
 #define ENABLE_INTERRUPTS()  __asm__ volatile("csrsi mstatus, 8")
+
+/* Частота тактирования ядра (32 МГц по умолчанию) */
+#define SYSTEM_FREQ_HZ          32000000UL
 
 #define TIMER_TICK_1MS 32000ULL // 32 000 тактов при частоте 32 МГц = 1 мс
 #define get_seconda() (seconda)
@@ -102,9 +105,6 @@
 	 * 0 — активный высокий импульс (100 мс = '0', 200 мс = '1')
 	 * 1 — инверсный выход (провал в ноль на 100/200 мс) */
 	#define DCF_INVERTED_SIGNAL     1//0
-
-	/* Частота тактирования ядра (32 МГц по умолчанию) */
-	#define SYSTEM_FREQ_HZ          32000000UL
 
 	typedef struct {
 	    uint8_t minute;
@@ -133,6 +133,7 @@
 	extern volatile uint32_t last_pulse_start;
 
 	extern dcf77_time_t current_time;
+	extern bool dcf_bit;
 
 	//uint32_t getMS();
 	bool decode_dcf77_frame(dcf77_time_t *out);
@@ -226,6 +227,7 @@ enum {
 		mdoneEvt,
 		rssiEvt,
 		amEvt,
+		bfoEvt,
 		errEvt,
 };
 enum {
